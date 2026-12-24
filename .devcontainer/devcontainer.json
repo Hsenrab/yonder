@@ -1,0 +1,22 @@
+{
+  "name": "App development",
+  "dockerComposeFile": "compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/app",
+  "remoteUser": "vscode",
+  "forwardPorts": [8000],
+  "remoteEnv": {
+    "HOST_PIP_INDEX_URL": "${localEnv:PIP_INDEX_URL}"
+  },
+  "postCreateCommand": "bash scripts/dev-setup",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "github.copilot-chat",
+        "github.vscode-pull-request-github"
+      ]
+    }
+  }
+}
