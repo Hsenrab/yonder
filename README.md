@@ -1,2 +1,64 @@
-# yonder
+# Yonder
+
 Plan, explore and record places and experiences
+
+Created from app-starter.
+
+For local development, set `DJANGO_DEVELOPMENT=1` to enable local-only defaults and connect to PostgreSQL on `127.0.0.1:5432` with database, user, and development password `postgres`. Set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` to override the connection. The test database user must be allowed to create databases.
+
+The dev stand-in requires `DJANGO_DEVELOPMENT=1` and refuses to start on Azure App Service. Real sign-in is not included yet; do not deploy this version.
+
+Install dependencies with `python -m pip install -r requirements.txt`, run `python manage.py migrate`, then `python manage.py runserver` and open <http://127.0.0.1:8000/>.
+
+Run `bash scripts/check` before pushing.
+Run `bash scripts/check-all` before a feature pull request to main or in CI.
+
+## First deploy
+
+Before setting up Azure from your Windows laptop, install Azure CLI, GitHub CLI,
+and the PostgreSQL 17 command-line tools. For PostgreSQL, run
+`winget install --id PostgreSQL.PostgreSQL.17 --exact --source winget --interactive`,
+choose Command Line Tools only, and add `C:\Program Files\PostgreSQL\17\bin` to
+PATH. You do not need a local PostgreSQL server for Azure setup.
+
+The Azure setup script and deployment workflow are not yet available. Do not
+deploy until they and real sign-in have been added.
+
+For recovery after deployment, see the [deploy recovery runbook](docs/runbook.md).
+
+## Updating from the starter
+
+Install Copier 9.19.1, then run `bash scripts/update-from-starter.sh` from the app.
+It shows the current and latest release versions and updates to the latest
+`vX.Y.Z` tag. To choose a release, pass `--vcs-ref vX.Y.Z`. Resolve any
+conflicts before committing the update.
+
+## Task chain
+
+To enable automatic review and merging of finished Copilot tasks, run
+`bash scripts/setup-repo.sh OWNER/REPO --apply` from the app. This configures
+the required `check` status check on `main` and enables **Allow auto-merge**.
+Add the `COPILOT_ASSIGN_TOKEN` secret to the repository's `task-chain`
+environment with `gh secret set COPILOT_ASSIGN_TOKEN --env task-chain --repo
+OWNER/REPO`. Do not add the token as a repository or agent secret.
+
+Choose Owner or View only on the test-person page. To switch, visit <http://127.0.0.1:8000/dev/people/> and choose the other person. The choice lasts for the browser session.
+
+## Dev container on Windows
+
+1. Install and start Docker Desktop, and install VS Code and its Dev Containers extension.
+2. If your network requires a Python package mirror, run `setx PIP_INDEX_URL "your-mirror-address"` in Windows, using your network's mirror address without credentials. Restart VS Code so it picks up the setting. Otherwise leave it unset.
+3. Open the generated app folder in VS Code and select **Dev Containers: Reopen in Container**.
+4. Wait for the container to build, install dependencies and run migrations.
+5. In the container terminal, run `python manage.py runserver 0.0.0.0:8000` and open <http://localhost:8000/>.
+
+The app container runs as `linux/amd64`; ARM computers need x86-64 emulation in Docker.
+If the container fails to start with `distro mount service ... .sock: no such file`,
+untick **Dev › Containers: Mount Wayland Socket** in VS Code settings.
+
+If installation reports `Could not find a version ... (from versions: none)` for
+a brand-new release, the mirror may still be holding it back; wait a few days.
+Before merging a Dependabot Python pull request, run
+`python -m pip install --dry-run -r requirements.txt` in the container. Check that
+the proposed versions are available (the output ends with `Would install` when
+there are packages to install).
