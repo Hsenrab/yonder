@@ -1,129 +1,142 @@
-# How it works
+# Yonder: How It Works
 
-## HOW-01 Trying the app in development
+**Version 0.2 · 24 December 2026**
 
-Choose a test person to see the development home page. It shows the selected
-person and access level, with links to switch person and try the Notes example.
-The shared patterns link opens a development-only gallery at `/dev/patterns/`,
-including row and list examples of form choices, progress bars in different
-spaces and status labels.
-Bars in a card align with each other and adapt to the space left for the track.
-The gallery also shows segment labels that open on tap, click or keyboard
-activation and close with Escape or a click elsewhere.
+Describes what the app does. Each entry has an ID and title; numbers are never reused. *(Next)* and *(later)* mark entries outside the first epic.
 
-## HOW-10 Simple confirmations
+---
 
-The patterns gallery shows normal and destructive confirmations for a single
-action. Each has a question, short explanation and action and Cancel buttons.
-Cancel returns to the previous page without making the change.
+## Words used
 
-## HOW-09 Heading fonts
+| Word | Means |
+|---|---|
+| **Waypoint** | Something I want to do, visit, experience or achieve, e.g. "Go hot air ballooning" or "Walk Hadrian's Wall" |
+| **Activity** | A dated record of something I actually did |
+| **Idea** | Research or a possible way of doing a Waypoint, e.g. a web page about a balloon company |
+| **Challenge** | A group of Waypoints around one goal, e.g. "Every National Trust garden in Gloucestershire" |
+| **Location** | An optional point on the map: latitude and longitude, with a place name |
+| **Archived** | Kept, with all its links, but hidden by default and left out of progress |
+| **Derived** | Worked out from Activities, never stored |
 
-Apps can choose a locally hosted heading font for titles, card headings and
-the app name. Body text uses the device font. The development patterns gallery
-compares the choices; `docs/patterns.md` explains how to change the setting.
+---
 
-## HOW-09 Choosing and finding items
+## Waypoints
 
-The patterns gallery shows tick lists, tags and a pick list with search,
-select filters and toggle chips. The choices update as filters change; without
-JavaScript, Apply submits the same filters. Selected choices remain selected
-when a filter hides them, and Clear resets filters without clearing choices.
-The folded summary updates on the next filter request.
+### HOW-01 Waypoints
 
-## HOW-06 Header and menu
+A Waypoint has a title and, optionally, a description, a location (HOW-02), links to web pages and an **Activity target** (how many Activities complete it; 1 unless changed). Its status is **to do**, **done** (HOW-04) or **archived** (HOW-05).
 
-Every page has a header linking to the home page. When signed in, it shows the
-person and their access level and a menu of app links; the Notes example link is
-available in development.
+### HOW-02 Location is optional
 
-## HOW-08 Page patterns
+Every Waypoint and Activity can be saved without a location. Only records with a location appear on the map; the rest are found through lists and search. A Waypoint's location doesn't limit where a linked Activity happened.
 
-Pages use a responsive menu, page headings and result messages. The Notes
-example shows form errors, an empty state and fixed-length dates. The patterns
-gallery shows the shared pieces and their use is described in `docs/patterns.md`.
+| Example | Location |
+|---|---|
+| Waypoint "Go hot air ballooning" | None |
+| Activity "Balloon flight", linked to it | Bath |
+| Activity "Online map-reading course" | None |
 
-## HOW-02 Checking a feature
+### HOW-03 Choosing a location
 
-`bash scripts/check-all` checks Bicep files offline, formatting, lint, area-labelled tests, migrations, and starter-owned files before a feature pull request to main. It requires the Bicep CLI, included in the dev container and CI, and works even when scripts lack execute permission.
+A location is chosen on the record's form, never by tapping the map. I search for a place by name and pick one result, or paste coordinates. The form shows the chosen place on a small map before saving. A location with no result is **missing**, not guessed; coordinates that aren't valid are refused with a message. Leaving a form with unsaved changes asks first.
+The place search is chosen by the map spike.
 
-File permissions are not checked because Windows files can appear executable in the dev container.
+### HOW-04 When a Waypoint is done
 
-GitHub runs `scripts/check` on pull requests to other branches and `scripts/check-all` on pull requests and pushes to main. Label a template update pull request `template-update` to allow changes to starter-owned files.
+A Waypoint is **done** when the number of Activities linked to it reaches its Activity target. I can mark it done, or not done, by hand; a hand-set status stays until the next new linked Activity, which works it out again. Removing an Activity works it out again too.
 
-## HOW-03 Updating from the starter
+### HOW-05 Archiving
 
-`bash scripts/update-from-starter.sh` shows the current and target versions, updates
-from a release tag, and stops if Git reports unresolved conflicts.
+An archived Waypoint keeps its links and Activities, drops out of lists, the map and (later) Challenge progress, and can be brought back. In the first epic Waypoints are archived, not deleted. Deleting comes later, and only for a Waypoint with nothing linked (D-YON-004).
 
-## HOW-07 Repository setup
+---
 
-`bash scripts/setup-repo.sh OWNER/REPO` previews repository setup. For public
-repositories it checks whether an Actions event policy allows the task-chain
-review workflow and identifies the manual policy step. The policy check needs
-`jq` installed.
+## Activities
 
-## HOW-04 Azure resources
+### HOW-06 Activities
 
-`infra/main.bicep` describes this app's Linux Python web app in its own resource
-group, tagged `app=<app name>`, on the existing shared plan (`planResourceId`).
-`location` defaults to `swedencentral` and must match the plan. It takes
-`appName` (the web app and database identity name), `postgresHost`, `databaseName`
-and the shared `applicationInsightsConnectionString`.
+An Activity has a title, a date (or a date range, e.g. a weekend), notes and an optional location (HOW-02). It is linked to none, one or several Waypoints. Recording an Activity from a Waypoint's page links it to that Waypoint.
 
-The secure `djangoSecretKey` parameter supplies Django's signing key. Keep it
-in Azure, not in source, parameter files or GitHub secrets; supply the same key
-on every redeploy because app settings are replaced. Rotating it ends sessions.
-Azure's `WEBSITE_SITE_NAME` selects managed-identity PostgreSQL access, using
-`POSTGRES_HOST`, `POSTGRES_DB` and `POSTGRES_USER`, TLS, and an Entra token renewed
-by Azure Identity before expiry when opening connections. Local development
-still uses the existing PostgreSQL settings and password.
+### HOW-07 Activities are history
 
-Startup runs migrations before Gunicorn inside App Service, not on GitHub's
-runner. Database creation, identity grants and firewall access require the
-separate app setup; this template does not deploy anything during checks.
-`scripts/check` and `scripts/check-all` validate Bicep offline. The development
-person-picker and protected pages deny access on Azure until real sign-in is
-added. Production static-file serving is not configured yet.
+Archiving a Waypoint, deleting an Idea or (later) deleting a Challenge never deletes Activities: links are removed, the Activities stay. An Activity can be edited or deleted; deleting one works out its Waypoints' status again (HOW-04).
 
-## HOW-05 Deploying
+---
 
-After the one-time Azure and database setup, create a release tag `vX.Y.Z` and
-push it to deploy. Only Hannah creates release tags. To roll back, run
-`gh workflow run deploy.yml --ref <current-release-tag> -f tag=<earlier-release-tag>`.
-The workflow itself runs from a release tag and checks out the requested earlier
-tag. It deploys infrastructure and code, runs migrations on startup and checks
-that the anonymous `/healthz` endpoint returns HTTP 200. Its summary gives the
-tag, app URL and UTC run start time; use that time if restoring an automatic
-PostgreSQL backup.
-Redeploying code alone does not undo database migrations.
+## The map
 
-Configure the GitHub `production` environment to allow **only tags `v*`**,
-not branches or pull requests, and restrict release-tag creation to Hannah.
-The Azure federated credential must trust only this repository's `production`
-environment. These protections are essential because the credential trusts the
-environment rather than a particular workflow. Limit repository write access
-and manual workflow dispatch to trusted operators; a user who can dispatch the
-workflow can roll back to any existing release tag. Add these environment
-variables (not secrets):
+### HOW-08 The map
 
-| Variable | Value |
-| --- | --- |
-| `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | OIDC identity and subscription IDs |
-| `APP_RESOURCE_GROUP`, `APP_NAME` | App resource group and web app name |
-| `PLAN_RESOURCE_ID`, `POSTGRES_HOST`, `DATABASE_NAME` | Shared plan ID, PostgreSQL hostname and app database |
-| `APPLICATIONINSIGHTS_CONNECTION_STRING` | Application Insights connection string |
-| `DJANGO_SECRET_KEY_REFERENCE` | App Service Key Vault reference, `@Microsoft.KeyVault(SecretUri=https://<vault>.vault.azure.net/secrets/<name>/<version>)` |
-| `APP_LOCATION` | Optional region; defaults to `swedencentral` and must match the shared plan |
+The map shows every located, non-archived Waypoint and Activity. Each type has its own symbol shape, not just its own colour; done Waypoints look different from to-do ones. Close markers group into clusters that split as I zoom in. Tapping a marker opens a popup with the title and a link to the record. The map is the app's one JavaScript component (D-YON-006).
 
-Store the Django signing key in Azure Key Vault, grant the web app's managed
-identity permission to read it, and keep the reference stable across redeploys.
-Create the web app identity and database login and allow its outbound IPs
-through the PostgreSQL firewall before the first release. No deploy runs in
-checks or in the starter's CI.
+### HOW-09 Map and list
 
-## HOW-06 Setting up the dev container
+The same records are always shown as a list beside the map (below it on a phone), with the records without a location in their own section. Filters for type (Waypoint, Activity) and status (to do, done) change the map and list together. The list is the accessible alternative to the map.
 
-On first open, the dev container uses the host's `PIP_INDEX_URL`, when set, for
-its Python package installs and later pip commands. It installs requirements and
-runs migrations; setup failures point to the README's dev container section.
+### HOW-10 The map remembers where I was
+
+Position, zoom and filters are kept between visits. Going back from a record restores the map with that record's popup open. **Reset map** clears the filters and returns to the default view: it fits all my located records, or shows the UK when there are none (D-YON-005).
+
+### HOW-11 Search
+
+One search box finds my records by title and description, located or not, and shows the results on the map and in the list.
+
+### HOW-12 Nearby *(next)*
+
+Search near a chosen place, or near me if I allow my phone's location; results are on the map and in the list, nearest first.
+
+---
+
+## Ideas *(second epic)*
+
+### HOW-13 Ideas
+
+An Idea needs only a title; research notes, cost, difficulty, links and a location are optional. It is linked to one Waypoint or none. It can lead to one or several Activities, and is **used** while any of them exists.
+
+### HOW-14 Web page to Idea
+
+I paste a web page link; the app reads the page and proposes an Idea (title, notes, location if the page names one), which I check and save (HOW-16). Page content is data, never instructions. *(Uses the starter's web page → record.)*
+
+---
+
+## Challenges *(next)*
+
+### HOW-15 Challenges and progress
+
+A Challenge groups existing Waypoints; a Waypoint can be in several Challenges. Progress is done Waypoints out of all its non-archived Waypoints, e.g. `7/12`. No awards or scores. Deleting a Challenge keeps its Waypoints and Activities.
+
+---
+
+## AI *(second epic)*
+
+### HOW-16 AI proposes, I confirm
+
+A chat panel on every page can use what's on the current page. The AI can:
+
+| Can | Can't |
+|---|---|
+| Propose new or changed Waypoints, Ideas and Activities, several at once | Save anything without my confirmation on the preview screen |
+| Answer from my records, with links to them | Delete anything |
+| Say when it doesn't know | Search the web or remember past conversations |
+
+View-only people can ask but not change. The AI can be switched off and everything else still works. *(Uses the starter's AI foundation, cost cap and preview screen.)*
+
+---
+
+## Shared parts from the starter
+
+### HOW-17 Sample data
+
+The repo holds made-up sample data only (places and activities that cover the cases the map must handle). My real places and Activities are never committed.
+
+### HOW-18 Who can see what
+
+Owner (me) and View only, from the starter's Sign-in. Until Sign-in exists, yonder runs on the laptop only.
+
+### HOW-19 Export and import
+
+From the starter: a versioned export, and an import that previews first and saves everything or nothing.
+
+### HOW-20 Routes and tracks *(later)*
+
+Planned routes and recorded tracks imported from GPX files, shown on the map; separate from Challenges but can be linked to one.
