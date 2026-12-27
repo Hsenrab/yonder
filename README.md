@@ -13,6 +13,11 @@ Install dependencies with `python -m pip install -r requirements.txt`, run `pyth
 Run `bash scripts/check` before pushing.
 Run `bash scripts/check-all` before a feature pull request to main or in CI.
 
+To load the fictional waypoint examples, run `python manage.py shell` and call
+`load_sample_waypoints(person)` from `yonder.sample_data`, passing an active owner
+`Person`. Running it again skips sample titles already present; it never replaces
+existing records.
+
 ## First deploy
 
 Before setting up Azure from your Windows laptop, install Azure CLI, GitHub CLI,
