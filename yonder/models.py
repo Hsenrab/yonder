@@ -11,7 +11,6 @@ from shared.records import Recorded
 class Waypoint(Recorded):
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    links = models.JSONField(default=list, blank=True)
     place_name = models.CharField(max_length=200, blank=True)
     latitude = models.DecimalField(
         max_digits=9,
@@ -61,15 +60,16 @@ class Waypoint(Recorded):
             errors["latitude"] = (
                 "Enter both latitude and longitude, or leave both empty."
             )
-        validate_url = URLValidator(schemes=["http", "https"])
-        if not isinstance(self.links, list):
-            errors["links"] = "Enter a list of web links."
-        else:
-            for link in self.links:
-                try:
-                    validate_url(link)
-                except ValidationError:
-                    errors["links"] = "Enter valid HTTP or HTTPS web links."
-                    break
         if errors:
             raise ValidationError(errors)
+
+
+class WaypointLink(models.Model):
+    waypoint = models.ForeignKey(
+        Waypoint, on_delete=models.CASCADE, related_name="links"
+    )
+    url = models.TextField(validators=[URLValidator(schemes=["http", "https"])])
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering: ClassVar = ["position", "pk"]

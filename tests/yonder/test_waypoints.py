@@ -2,7 +2,8 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 
 from shared.access.models import Person
 from shared.actions import NotAllowed
@@ -66,12 +67,14 @@ def test_edit_validates_and_preserves_saved_record_on_error(owner):
     assert (waypoint.title, waypoint.latitude, waypoint.longitude) == ("Before", 50, -1)
     edit_waypoint(owner, waypoint, title="After", links=["https://example.invalid"])
     waypoint.refresh_from_db()
-    assert (waypoint.title, waypoint.latitude, waypoint.longitude, waypoint.links) == (
+    assert (waypoint.title, waypoint.latitude, waypoint.longitude) == (
         "After",
         None,
         None,
-        ["https://example.invalid"],
     )
+    assert list(waypoint.links.values_list("url", flat=True)) == [
+        "https://example.invalid"
+    ]
     assert waypoint.created_by == waypoint.changed_by == owner
 
 
@@ -93,16 +96,39 @@ def test_invalid_fields_are_refused(owner, values):
 
 def test_archive_and_bring_back_keep_details(owner):
     waypoint = create_waypoint(
-        owner, title="Example", links=["https://example.invalid"]
+        owner,
+        title="Example",
+        links=["https://example.invalid/first", "https://example.invalid/second"],
     )
     archive_waypoint(owner, waypoint)
     waypoint.refresh_from_db()
     assert waypoint.archived
-    assert waypoint.links == ["https://example.invalid"]
+    assert list(waypoint.links.values_list("url", flat=True)) == [
+        "https://example.invalid/first",
+        "https://example.invalid/second",
+    ]
     bring_back_waypoint(owner, waypoint)
     waypoint.refresh_from_db()
     assert not waypoint.archived
     assert waypoint.title == "Example"
+    assert list(waypoint.links.values_list("url", flat=True)) == [
+        "https://example.invalid/first",
+        "https://example.invalid/second",
+    ]
+
+
+def test_edit_replaces_links_in_order_and_invalid_edit_preserves_them(owner):
+    waypoint = create_waypoint(owner, title="Before", links=["https://example.invalid"])
+    links = ["https://example.invalid/b", "https://example.invalid/a"]
+    edit_waypoint(owner, waypoint, title="After", links=links)
+    assert list(waypoint.links.values_list("url", flat=True)) == links
+    with pytest.raises(ValidationError):
+        edit_waypoint(owner, waypoint, title="Invalid", links=["not a URL"])
+    waypoint.refresh_from_db()
+    assert waypoint.title == "After"
+    assert list(waypoint.links.values_list("url", flat=True)) == links
+    edit_waypoint(owner, waypoint, title="No links")
+    assert not waypoint.links.exists()
 
 
 def test_stale_edit_does_not_restore_archived_waypoint(owner):
@@ -160,12 +186,47 @@ def test_loading_samples_twice_keeps_existing_records(owner):
     )
     assert Waypoint.objects.filter(archived=True).count() == 2
     assert Waypoint.objects.filter(activity_target=3).count() == 1
-    assert sum(len(waypoint.links) == 2 for waypoint in Waypoint.objects.all()) == 1
+    sample_with_links = Waypoint.objects.get(title="Find the Silver Cloud garden")
+    assert list(sample_with_links.links.values_list("url", flat=True)) == [
+        "https://example.invalid/cloud",
+        "https://example.invalid/garden",
+    ]
     sample = Waypoint.objects.get(activity_target=3)
     edit_waypoint(
         owner, sample, title=sample.title, description="Keep this", activity_target=3
     )
     load_sample_waypoints(owner)
     assert Waypoint.objects.count() == 20
+    assert sample_with_links.links.count() == 2
     sample.refresh_from_db()
     assert sample.description == "Keep this"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_link_migration_preserves_order_in_both_directions():
+    before = ("yonder", "0001_initial")
+    after = ("yonder", "0002_remove_waypoint_links_waypointlink")
+    executor = MigrationExecutor(connection)
+    executor.migrate([before])
+    try:
+        old_waypoint = executor.loader.project_state([before]).apps.get_model(
+            "yonder", "Waypoint"
+        )
+        urls = ["https://example.invalid/b", "https://example.invalid/a"]
+        pk = old_waypoint.objects.create(title="Migrated", links=urls).pk
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([after])
+        assert (
+            list(Waypoint.objects.get(pk=pk).links.values_list("url", flat=True))
+            == urls
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.migrate([before])
+        old_waypoint = executor.loader.project_state([before]).apps.get_model(
+            "yonder", "Waypoint"
+        )
+        assert old_waypoint.objects.get(pk=pk).links == urls
+    finally:
+        MigrationExecutor(connection).migrate([after])
