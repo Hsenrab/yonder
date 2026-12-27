@@ -59,10 +59,18 @@ class Waypoint(Recorded):
         ]
 
     def clean(self):
-        errors = {}
         if not self.title or not self.title.strip():
-            errors["title"] = "A title is required."
-        if (self.latitude is None) != (self.longitude is None):
+            raise ValidationError({"title": "A title is required."})
+
+    def clean_fields(self, exclude=None):
+        errors = {}
+        try:
+            super().clean_fields(exclude=exclude)
+        except ValidationError as error:
+            errors = error.message_dict
+        if not {"latitude", "longitude"}.intersection(
+            set(exclude or ()) | errors.keys()
+        ) and ((self.latitude is None) != (self.longitude is None)):
             errors["latitude"] = "Add both latitude and longitude, or leave both empty"
         if errors:
             raise ValidationError(errors)

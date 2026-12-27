@@ -24,7 +24,10 @@ def test_add_form_saves_without_location_and_shows_result(client):
     sign_in(client)
     page = client.get("/waypoints/add/").content.decode()
     assert "Add a Waypoint" in page
-    assert 'inputmode="decimal"' in page
+    for field in ("latitude", "longitude"):
+        widget = WaypointForm().fields[field].widget
+        assert widget.input_type == "text"
+        assert widget.attrs.get("inputmode", "text") == "text"
     assert 'href="/waypoints/">Cancel</a>' in page
     response = client.post(
         "/waypoints/add/",
@@ -148,6 +151,54 @@ def test_invalid_fields_and_view_only_access(client, owner):
     assert b">Edit</a>" not in client.get(f"/waypoints/{waypoint.pk}/").content
     waypoint.refresh_from_db()
     assert waypoint.title == "Before"
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "invalid"),
+    [("wrong", "0", "latitude"), ("0", "wrong", "longitude")],
+)
+def test_invalid_coordinate_does_not_add_paired_error(
+    client, owner, latitude, longitude, invalid
+):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Before", latitude=50, longitude=-1)
+    for url in ("/waypoints/add/", f"/waypoints/{waypoint.pk}/edit/"):
+        response = client.post(
+            url,
+            {
+                "title": "Example",
+                "latitude": latitude,
+                "longitude": longitude,
+                "activity_target": "1",
+            },
+        )
+        assert response.status_code == 400
+        errors = response.context["form"].errors
+        assert list(errors) == [invalid]
+        assert errors[invalid] == ["Enter a number."]
+
+
+def test_multiple_errors_share_one_description(client):
+    sign_in(client)
+    response = client.post("/waypoints/add/", {"title": "", "activity_target": "1"})
+    page = response.content.decode()
+    assert response.status_code == 400
+    assert page.count('id="id_title_error"') == 1
+    assert 'aria-describedby="id_title_error"' in page
+    assert (
+        '<span class="field-error" id="id_title_error">'
+        "<span>This field is required.</span> <span>A title is required.</span> "
+        "</span>"
+    ) in page
+
+
+def test_paired_coordinate_error_with_other_invalid_model_fields(owner):
+    with pytest.raises(ValidationError) as error:
+        create_waypoint(owner, title="", latitude=51, activity_target=0)
+    assert "activity_target" in error.value.message_dict
+    assert error.value.message_dict["latitude"] == [
+        "Add both latitude and longitude, or leave both empty"
+    ]
 
 
 def test_missing_and_archived_waypoints_cannot_be_edited(client, owner):

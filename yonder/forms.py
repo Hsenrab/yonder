@@ -18,8 +18,8 @@ class WaypointForm(forms.ModelForm):
             "activity_target",
         )
         widgets: ClassVar = {
-            "latitude": forms.TextInput(attrs={"inputmode": "decimal"}),
-            "longitude": forms.TextInput(attrs={"inputmode": "decimal"}),
+            "latitude": forms.TextInput(),
+            "longitude": forms.TextInput(),
         }
 
     def __init__(self, *args, links=(), **kwargs):
