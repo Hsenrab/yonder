@@ -1,0 +1,129 @@
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.db import transaction
+
+from shared.actions import action
+from shared.records import stamp
+from yonder.models import Waypoint, WaypointLink
+
+
+def _save(waypoint, person, update_fields=None):
+    if isinstance(waypoint.activity_target, (float, Decimal)):
+        raise ValidationError({"activity_target": "Enter a whole number."})
+    for field in ("latitude", "longitude"):
+        value = getattr(waypoint, field)
+        if isinstance(value, float):
+            setattr(waypoint, field, str(value))
+    stamp(waypoint, person)
+    waypoint.full_clean()
+    waypoint.save(update_fields=update_fields)
+    return waypoint
+
+
+def _save_with_links(waypoint, person, links, update_fields=None):
+    links = [] if links is None else links
+    if not isinstance(links, list):
+        raise ValidationError({"links": "Enter a list of web links."})
+    validate_url = URLValidator(schemes=["http", "https"])
+    for link in links:
+        try:
+            validate_url(link)
+        except ValidationError as error:
+            raise ValidationError(
+                {"links": "Enter valid HTTP or HTTPS web links."}
+            ) from error
+    _save(waypoint, person, update_fields)
+    waypoint.links.all().delete()
+    WaypointLink.objects.bulk_create(
+        [
+            WaypointLink(waypoint=waypoint, url=url, position=position)
+            for position, url in enumerate(links)
+        ]
+    )
+    return waypoint
+
+
+@action(kind="change", level="owner")
+@transaction.atomic
+def create_waypoint(
+    person,
+    *,
+    title,
+    description="",
+    links=None,
+    place_name="",
+    latitude=None,
+    longitude=None,
+    activity_target=1,
+):
+    """Create a waypoint."""
+    return _save_with_links(
+        Waypoint(
+            title=title,
+            description=description,
+            place_name=place_name,
+            latitude=latitude,
+            longitude=longitude,
+            activity_target=activity_target,
+        ),
+        person,
+        links,
+    )
+
+
+@action(kind="change", level="owner")
+@transaction.atomic
+def edit_waypoint(
+    person,
+    waypoint,
+    *,
+    title,
+    description="",
+    links=None,
+    place_name="",
+    latitude=None,
+    longitude=None,
+    activity_target=1,
+):
+    """Edit a waypoint."""
+    waypoint.title = title
+    waypoint.description = description
+    waypoint.place_name = place_name
+    waypoint.latitude = latitude
+    waypoint.longitude = longitude
+    waypoint.activity_target = activity_target
+    return _save_with_links(
+        waypoint,
+        person,
+        links,
+        update_fields=[
+            "title",
+            "description",
+            "place_name",
+            "latitude",
+            "longitude",
+            "activity_target",
+            "changed_by",
+            "changed_at",
+        ],
+    )
+
+
+@action(kind="change", level="owner")
+def archive_waypoint(person, waypoint):
+    """Archive a waypoint."""
+    waypoint.archived = True
+    return _save(
+        waypoint, person, update_fields=["archived", "changed_by", "changed_at"]
+    )
+
+
+@action(kind="change", level="owner")
+def bring_back_waypoint(person, waypoint):
+    """Bring back an archived waypoint."""
+    waypoint.archived = False
+    return _save(
+        waypoint, person, update_fields=["archived", "changed_by", "changed_at"]
+    )
