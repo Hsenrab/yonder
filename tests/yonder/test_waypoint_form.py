@@ -1,9 +1,11 @@
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 
 from shared.access.models import Person
 from yonder.actions.waypoints import archive_waypoint, create_waypoint
+from yonder.forms import WaypointForm
 from yonder.models import Waypoint
 
 pytestmark = [pytest.mark.area_waypoints, pytest.mark.django_db]
@@ -155,3 +157,27 @@ def test_missing_and_archived_waypoints_cannot_be_edited(client, owner):
     for url in (f"/waypoints/{waypoint.pk}/edit/", "/waypoints/999999/edit/"):
         assert client.get(url).status_code == 404
         assert client.post(url, {"title": "Changed"}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "field"),
+    [("51", "", "latitude"), ("91", "0", "latitude"), ("0", "181", "longitude")],
+)
+def test_coordinate_errors_match_create_action(owner, latitude, longitude, field):
+    form = WaypointForm(
+        {
+            "title": "Example",
+            "activity_target": "1",
+            "latitude": latitude,
+            "longitude": longitude,
+        }
+    )
+    assert not form.is_valid()
+    with pytest.raises(ValidationError) as error:
+        create_waypoint(
+            owner,
+            title="Example",
+            latitude=Decimal(latitude) if latitude else None,
+            longitude=Decimal(longitude) if longitude else None,
+        )
+    assert form.errors[field][0] == error.value.message_dict[field][0]

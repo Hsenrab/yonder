@@ -17,14 +17,20 @@ class Waypoint(Recorded):
         decimal_places=6,
         null=True,
         blank=True,
-        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+        validators=[
+            MinValueValidator(-90, message="Latitude must be between -90 and 90."),
+            MaxValueValidator(90, message="Latitude must be between -90 and 90."),
+        ],
     )
     longitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,
         null=True,
         blank=True,
-        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+        validators=[
+            MinValueValidator(-180, message="Longitude must be between -180 and 180."),
+            MaxValueValidator(180, message="Longitude must be between -180 and 180."),
+        ],
     )
     activity_target = models.PositiveIntegerField(
         default=1, validators=[MinValueValidator(1)]
@@ -57,9 +63,7 @@ class Waypoint(Recorded):
         if not self.title or not self.title.strip():
             errors["title"] = "A title is required."
         if (self.latitude is None) != (self.longitude is None):
-            errors["latitude"] = (
-                "Enter both latitude and longitude, or leave both empty."
-            )
+            errors["latitude"] = "Add both latitude and longitude, or leave both empty"
         if errors:
             raise ValidationError(errors)
 
