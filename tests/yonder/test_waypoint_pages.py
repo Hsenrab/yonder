@@ -152,6 +152,19 @@ def test_waypoint_detail_without_location_says_no_location(client, owner):
     assert b"<dd>No location</dd>" in response.content
 
 
+def test_waypoint_detail_with_coordinates_but_no_place_name(client, owner):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Coordinates", latitude=0, longitude=0)
+
+    response = client.get(f"/waypoints/{waypoint.pk}/")
+
+    assert b"No place name (0.000000, 0.000000)" in response.content
+    assert b"No location" not in response.content
+    page = client.get("/waypoints/").content
+    assert b"No place name" in page
+    assert b"No location" not in page
+
+
 def test_view_only_person_can_read_waypoints(client, owner):
     waypoint = create_waypoint(owner, title="A shared waypoint")
     sign_in(client, "viewer@example.invalid")

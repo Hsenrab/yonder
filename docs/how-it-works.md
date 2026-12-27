@@ -50,7 +50,7 @@ An archived Waypoint keeps its links and Activities, drops out of lists, the map
 
 ### HOW-21 Waypoint lists and pages
 
-The Waypoints page lists each non-archived Waypoint with its title, place name or “No location”, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
+The Waypoints page lists each non-archived Waypoint with its title, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
 
 ---
 

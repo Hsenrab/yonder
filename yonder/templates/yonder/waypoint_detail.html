@@ -6,7 +6,7 @@
   <p>{{ waypoint.description|default:"No description." }}</p>
   <dl>
     <dt>Location</dt>
-    <dd>{% if has_location %}{{ waypoint.place_name|default:"No location" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
+    <dd>{% if has_location %}{{ waypoint.place_name|default:"No place name" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
     <dt>Activity target</dt>
     <dd>{{ waypoint.activity_target }}</dd>
   </dl>
