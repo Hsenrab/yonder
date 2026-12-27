@@ -3,10 +3,34 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
+from django.db.models import Q
 
 from shared.actions import action
 from shared.records import stamp
 from yonder.models import Waypoint, WaypointLink
+
+
+@action(kind="read", level="view")
+def list_waypoints(person, query=""):
+    """List non-archived Waypoints matching a title or description search."""
+    query = query.strip()
+    all_waypoints = Waypoint.objects.filter(archived=False)
+    waypoints = all_waypoints
+    if query:
+        waypoints = waypoints.filter(
+            Q(title__icontains=query) | Q(description__icontains=query)
+        )
+    return list(waypoints.order_by("title", "id")), all_waypoints.count()
+
+
+@action(kind="read", level="view")
+def get_waypoint(person, waypoint_id):
+    """Get one non-archived Waypoint."""
+    return (
+        Waypoint.objects.prefetch_related("links")
+        .filter(pk=waypoint_id, archived=False)
+        .first()
+    )
 
 
 def _save(waypoint, person, update_fields=None):

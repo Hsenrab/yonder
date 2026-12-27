@@ -1,0 +1,25 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ waypoint.title }}{% endblock %}
+{% block content %}
+  {% url 'waypoints' as back_url %}
+  {% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url only %}
+  <p>{{ waypoint.description|default:"No description." }}</p>
+  <dl>
+    <dt>Location</dt>
+    <dd>{% if has_location %}{{ waypoint.place_name|default:"No location" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
+    <dt>Activity target</dt>
+    <dd>{{ waypoint.activity_target }}</dd>
+  </dl>
+  {% if waypoint.links.all %}
+    <h2>Links</h2>
+    <ul>
+      {% for link in waypoint.links.all %}
+        <li><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <p>
+    <button class="button--primary" type="button" disabled>Edit</button>
+    <button class="button--danger" type="button" disabled>Archive</button>
+  </p>
+{% endblock %}

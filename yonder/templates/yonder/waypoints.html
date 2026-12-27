@@ -1,0 +1,26 @@
+{% extends "shared/base.html" %}
+{% block title %}Waypoints{% endblock %}
+{% block content %}
+  {% include "shared/patterns/page_header.html" with title="Waypoints" only %}
+  <search>
+    <form class="filter-bar" action="{% url 'waypoints' %}" method="get">
+      <label for="waypoint-search">Search Waypoints</label>
+      <input id="waypoint-search" type="search" name="q" value="{{ query }}" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">Search</button>
+    </form>
+  </search>
+  <p>{{ count_text }}</p>
+  {% if not total %}
+    {% include "shared/patterns/empty.html" with text="No Waypoints yet." link_url="#" link_text="Add a Waypoint" only %}
+  {% elif waypoints %}
+    {% include "yonder/waypoint_cards.html" with waypoints=first_waypoints only %}
+    {% if remaining_waypoints %}
+      <details>
+        <summary>Show remaining Waypoints ({{ remaining_count }})</summary>
+        {% include "yonder/waypoint_cards.html" with waypoints=remaining_waypoints only %}
+      </details>
+    {% endif %}
+  {% else %}
+    {% include "shared/patterns/empty.html" with text=empty_text only %}
+  {% endif %}
+{% endblock %}
