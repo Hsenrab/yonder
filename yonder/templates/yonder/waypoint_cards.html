@@ -1,0 +1,13 @@
+<div class="cards-container">
+  <div class="cards">
+    {% for waypoint in waypoints %}
+      <article class="card">
+        <header class="card__heading">
+          <h2><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}">{{ waypoint.title }}</a></h2>
+        </header>
+        <p>{% if waypoint.has_location %}{{ waypoint.place_name|default:"No location" }}{% else %}No location{% endif %}</p>
+        {% if waypoint.show_activity_target %}<p>Activity target: {{ waypoint.activity_target }}</p>{% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</div>

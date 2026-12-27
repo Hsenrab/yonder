@@ -27,6 +27,9 @@ def waypoints(request):
         "yonder/waypoints.html",
         {
             "waypoints": items,
+            "first_waypoints": items[:10],
+            "remaining_waypoints": items[10:],
+            "remaining_count": max(len(items) - 10, 0),
             "total": total,
             "query": query,
             "count_text": count_text,

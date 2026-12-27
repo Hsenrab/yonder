@@ -62,6 +62,34 @@ def test_waypoint_search_matches_title_and_description_and_counts(client, owner)
     assert 'method="get"' in page
 
 
+def test_long_waypoint_lists_fold_remaining_matches(client, owner):
+    sign_in(client)
+    for number in range(11):
+        create_waypoint(owner, title=f"Match {number:02}")
+    create_waypoint(owner, title="Other")
+
+    page = client.get("/waypoints/").content.decode()
+    visible, remaining = page.split("<details>\n        <summary>Show remaining")
+    assert "12 Waypoints" in visible
+    assert "Match 09" in visible
+    assert "Match 10" not in visible
+    assert "Waypoints (2)</summary>" in remaining
+    assert "Match 10" in remaining
+    assert "Other" in remaining
+
+    page = client.get("/waypoints/", {"q": "Match"}).content.decode()
+    visible, remaining = page.split("<details>\n        <summary>Show remaining")
+    assert "11 of 12 Waypoints" in visible
+    assert "Waypoints (1)</summary>" in remaining
+    assert "Match 10" in remaining
+    assert "Other" not in page
+
+    page = client.get("/waypoints/", {"q": "Match 0"}).content.decode()
+    assert "10 of 12 Waypoints" in page
+    assert "Match 09" in page
+    assert "Show remaining Waypoints" not in page
+
+
 def test_waypoint_search_no_matches_shows_search_words(client, owner):
     sign_in(client)
     create_waypoint(owner, title="Moon garden")
