@@ -1,9 +1,21 @@
 from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_http_methods
 
-from shared.access.views import require_person
-from yonder.actions.waypoints import get_waypoint, list_waypoints
+from shared.access.models import Person
+from shared.access.views import no_access, require_person
+from shared.actions import NotAllowed
+from yonder.actions.waypoints import (
+    create_waypoint,
+    edit_waypoint,
+    get_waypoint,
+    list_waypoints,
+)
+from yonder.forms import WaypointForm
 
 
 @require_person
@@ -34,6 +46,7 @@ def waypoints(request):
             "query": query,
             "count_text": count_text,
             "empty_text": f"No Waypoints match “{query}”.",
+            "can_change": request.person.level == Person.Level.OWNER,
         },
     )
 
@@ -49,5 +62,62 @@ def waypoint_detail(request, waypoint_id):
         {
             "waypoint": waypoint,
             "has_location": waypoint.latitude is not None,
+            "can_change": request.person.level == Person.Level.OWNER,
         },
+    )
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def waypoint_form(request, waypoint_id=None):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    waypoint = None
+    links = []
+    initial = {}
+    if waypoint_id is not None:
+        waypoint = get_waypoint(request.person, waypoint_id)
+        if waypoint is None:
+            raise Http404
+        links = [link.url for link in waypoint.links.all()]
+        initial = {
+            name: getattr(waypoint, name)
+            for name in (
+                "title",
+                "description",
+                "place_name",
+                "latitude",
+                "longitude",
+                "activity_target",
+            )
+        }
+    form = WaypointForm(
+        request.POST if request.method == "POST" else None, links=links, initial=initial
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            values = form.action_values()
+            if waypoint:
+                waypoint = edit_waypoint(request.person, waypoint, **values)
+            else:
+                waypoint = create_waypoint(request.person, **values)
+        except NotAllowed:
+            return no_access(request)
+        except ValidationError as error:
+            for field, errors in error.message_dict.items():
+                form.add_error(field if field in form.fields else None, errors)
+        else:
+            messages.success(request, "Waypoint saved.")
+            return redirect("waypoint_detail", waypoint_id=waypoint.pk)
+    return render(
+        request,
+        "yonder/waypoint_form.html",
+        {
+            "form": form,
+            "title": "Edit Waypoint" if waypoint else "Add a Waypoint",
+            "cancel_url": reverse("waypoint_detail", args=[waypoint.pk])
+            if waypoint
+            else reverse("waypoints"),
+        },
+        status=400 if form.errors else 200,
     )

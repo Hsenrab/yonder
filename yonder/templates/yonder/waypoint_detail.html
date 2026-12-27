@@ -19,7 +19,7 @@
     </ul>
   {% endif %}
   <p>
-    <button class="button--primary" type="button" disabled>Edit</button>
+    {% if can_change %}<a class="button button--primary" href="{% url 'waypoint_edit' waypoint.pk %}">Edit</a>{% endif %}
     <button class="button--danger" type="button" disabled>Archive</button>
   </p>
 {% endblock %}
