@@ -6,15 +6,16 @@ from django.db import transaction
 from django.db.models import Q
 
 from shared.actions import action
+from shared.import_export import Proposal
 from shared.records import stamp
 from yonder.models import Waypoint, WaypointLink
 
 
 @action(kind="read", level="view")
-def list_waypoints(person, query=""):
-    """List non-archived Waypoints matching a title or description search."""
+def list_waypoints(person, query="", archived=False):
+    """List Waypoints matching their archive state and a title or description search."""
     query = query.strip()
-    all_waypoints = Waypoint.objects.filter(archived=False)
+    all_waypoints = Waypoint.objects.filter(archived=archived)
     waypoints = all_waypoints
     if query:
         waypoints = waypoints.filter(
@@ -24,11 +25,11 @@ def list_waypoints(person, query=""):
 
 
 @action(kind="read", level="view")
-def get_waypoint(person, waypoint_id):
-    """Get one non-archived Waypoint."""
+def get_waypoint(person, waypoint_id, archived=False):
+    """Get one Waypoint matching its archive state."""
     return (
         Waypoint.objects.prefetch_related("links")
-        .filter(pk=waypoint_id, archived=False)
+        .filter(pk=waypoint_id, archived=archived)
         .first()
     )
 
@@ -135,9 +136,32 @@ def edit_waypoint(
     )
 
 
+class StaleConfirmation(Exception):
+    pass
+
+
+def _archive_candidate(inputs, lock=False):
+    waypoints = Waypoint.objects
+    if lock:
+        waypoints = waypoints.select_for_update()
+    waypoint = waypoints.filter(pk=inputs["id"], archived=False).first()
+    if waypoint is None or waypoint.changed_at.isoformat() != inputs["version"]:
+        raise StaleConfirmation
+    return waypoint
+
+
+@action(kind="propose", level="owner")
+def propose_archive_waypoint(person, inputs):
+    """Propose archiving an unchanged Waypoint."""
+    waypoint = _archive_candidate(inputs)
+    return Proposal(f"Archive {waypoint.title}?")
+
+
 @action(kind="change", level="owner")
-def archive_waypoint(person, waypoint):
+def archive_waypoint(person, waypoint, expected=None):
     """Archive a waypoint."""
+    if expected is not None:
+        waypoint = _archive_candidate(expected, lock=True)
     waypoint.archived = True
     return _save(
         waypoint, person, update_fields=["archived", "changed_by", "changed_at"]
