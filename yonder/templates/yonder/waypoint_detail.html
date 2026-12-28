@@ -3,6 +3,7 @@
 {% block content %}
   {% url 'waypoints' as back_url %}
   {% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url only %}
+  {% if waypoint.archived %}<p>{% include "shared/patterns/tag.html" with text="Archived" only %}</p>{% endif %}
   <p>{{ waypoint.description|default:"No description." }}</p>
   <dl>
     <dt>Location</dt>
@@ -18,8 +19,17 @@
       {% endfor %}
     </ul>
   {% endif %}
-  <p>
-    {% if can_change %}<a class="button button--primary" href="{% url 'waypoint_edit' waypoint.pk %}">Edit</a>{% endif %}
-    <button class="button--danger" type="button" disabled>Archive</button>
-  </p>
+  {% if can_change %}
+    {% if waypoint.archived %}
+      <form method="post" action="{% url 'waypoint_bring_back' waypoint.pk %}">
+        {% csrf_token %}
+        <button class="button--primary" type="submit">Bring back</button>
+      </form>
+    {% else %}
+      <p>
+        <a class="button button--primary" href="{% url 'waypoint_edit' waypoint.pk %}">Edit</a>
+        <a class="button" href="{% url 'waypoint_archive' waypoint.pk %}">Archive</a>
+      </p>
+    {% endif %}
+  {% endif %}
 {% endblock %}

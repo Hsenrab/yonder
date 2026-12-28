@@ -48,6 +48,8 @@ A Waypoint is **done** when the number of Activities linked to it reaches its Ac
 
 An archived Waypoint keeps its links and Activities, drops out of lists, the map and (later) Challenge progress, and can be brought back. In the first epic Waypoints are archived, not deleted. Deleting comes later, and only for a Waypoint with nothing linked (D-YON-004).
 
+On a Waypoint's page, Archive asks for confirmation before hiding it from the normal list and search. Show archived opens a separate list where each Waypoint is marked Archived; its page offers Bring back. Both actions show a result message.
+
 ### HOW-21 Waypoint lists and pages
 
 The Waypoints page lists each non-archived Waypoint with its title, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.

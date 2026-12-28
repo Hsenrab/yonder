@@ -1,18 +1,20 @@
 {% extends "shared/base.html" %}
-{% block title %}Waypoints{% endblock %}
+{% block title %}{% if archived %}Archived Waypoints{% else %}Waypoints{% endif %}{% endblock %}
 {% block content %}
   {% url 'waypoint_add' as add_url %}
-  {% if can_change %}{% include "shared/patterns/page_header.html" with title="Waypoints" action_url=add_url action_text="Add a Waypoint" only %}{% else %}{% include "shared/patterns/page_header.html" with title="Waypoints" only %}{% endif %}
+  {% if archived %}{% include "shared/patterns/page_header.html" with title="Archived Waypoints" only %}{% elif can_change %}{% include "shared/patterns/page_header.html" with title="Waypoints" action_url=add_url action_text="Add a Waypoint" only %}{% else %}{% include "shared/patterns/page_header.html" with title="Waypoints" only %}{% endif %}
+  <p>{% if archived %}<a href="{% url 'waypoints' %}">Back to Waypoints</a>{% else %}<a href="{% url 'waypoints' %}?archived=1">Show archived</a>{% endif %}</p>
   <search>
     <form class="filter-bar" action="{% url 'waypoints' %}" method="get">
       <label for="waypoint-search">Search Waypoints</label>
+      {% if archived %}<input type="hidden" name="archived" value="1">{% endif %}
       <input id="waypoint-search" type="search" name="q" value="{{ query }}" autocorrect="off" autocapitalize="none" spellcheck="false">
       <button type="submit">Search</button>
     </form>
   </search>
   <p>{{ count_text }}</p>
   {% if not total %}
-    {% include "shared/patterns/empty.html" with text="No Waypoints yet." only %}
+    {% if archived %}{% include "shared/patterns/empty.html" with text="No archived Waypoints." only %}{% else %}{% include "shared/patterns/empty.html" with text="No Waypoints yet." only %}{% endif %}
   {% elif waypoints %}
     {% include "yonder/waypoint_cards.html" with waypoints=first_waypoints only %}
     {% if remaining_waypoints %}
