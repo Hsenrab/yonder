@@ -1,0 +1,18 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+  {% include "shared/patterns/page_header.html" with title=title back_url=cancel_url only %}
+  <form method="post">
+    {% csrf_token %}
+    {% include "shared/patterns/error_summary.html" with form=form only %}
+    {% for field in form %}
+      <p>
+        {{ field.label_tag }}
+        {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<span>{{ error }}</span> {% endfor %}</span>{% endif %}
+        {{ field }}
+      </p>
+    {% endfor %}
+    <button class="button--primary" type="submit">Save Waypoint</button>
+    <a class="button" href="{{ cancel_url }}">Cancel</a>
+  </form>
+{% endblock %}

@@ -109,7 +109,7 @@ def test_waypoint_list_empty_state_offers_add_link(client):
 
     assert response.status_code == 200
     assert b"No Waypoints yet." in response.content
-    assert b'href="#">Add a Waypoint</a>' in response.content
+    assert b'href="/waypoints/add/">Add a Waypoint</a>' in response.content
 
 
 def test_waypoint_detail_shows_description_links_location_and_actions(client, owner):
@@ -135,9 +135,7 @@ def test_waypoint_detail_shows_description_links_location_and_actions(client, ow
     assert page.count('target="_blank" rel="noopener noreferrer"') == 2
     assert "Activity target" in page
     assert ">3</dd>" in page
-    assert (
-        '<button class="button--primary" type="button" disabled>Edit</button>' in page
-    )
+    assert f'href="/waypoints/{waypoint.pk}/edit/">Edit</a>' in page
     assert (
         '<button class="button--danger" type="button" disabled>Archive</button>' in page
     )
@@ -152,6 +150,19 @@ def test_waypoint_detail_without_location_says_no_location(client, owner):
 
     assert response.status_code == 200
     assert b"<dd>No location</dd>" in response.content
+
+
+def test_waypoint_detail_with_coordinates_but_no_place_name(client, owner):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Coordinates", latitude=0, longitude=0)
+
+    response = client.get(f"/waypoints/{waypoint.pk}/")
+
+    assert b"No place name (0.000000, 0.000000)" in response.content
+    assert b"No location" not in response.content
+    page = client.get("/waypoints/").content
+    assert b"No place name" in page
+    assert b"No location" not in page
 
 
 def test_view_only_person_can_read_waypoints(client, owner):

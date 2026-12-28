@@ -6,7 +6,7 @@
   <p>{{ waypoint.description|default:"No description." }}</p>
   <dl>
     <dt>Location</dt>
-    <dd>{% if has_location %}{{ waypoint.place_name|default:"No location" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
+    <dd>{% if has_location %}{{ waypoint.place_name|default:"No place name" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
     <dt>Activity target</dt>
     <dd>{{ waypoint.activity_target }}</dd>
   </dl>
@@ -19,7 +19,7 @@
     </ul>
   {% endif %}
   <p>
-    <button class="button--primary" type="button" disabled>Edit</button>
+    {% if can_change %}<a class="button button--primary" href="{% url 'waypoint_edit' waypoint.pk %}">Edit</a>{% endif %}
     <button class="button--danger" type="button" disabled>Archive</button>
   </p>
 {% endblock %}

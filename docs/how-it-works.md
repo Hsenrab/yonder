@@ -38,8 +38,7 @@ Every Waypoint and Activity can be saved without a location. Only records with a
 
 ### HOW-03 Choosing a location
 
-A location is chosen on the record's form, never by tapping the map. I search for a place by name and pick one result, or paste coordinates. The form shows the chosen place on a small map before saving. A location with no result is **missing**, not guessed; coordinates that aren't valid are refused with a message. Leaving a form with unsaved changes asks first.
-The place search is chosen by the map spike.
+A Waypoint's form accepts a place name and manually entered latitude and longitude. Both coordinates can be left empty; one alone or coordinates outside their allowed ranges are refused with a message. Cancel leaves without saving. Place search and a map preview come later, as does a warning when leaving a form with unsaved changes. A location with no result is **missing**, not guessed. The place search is chosen by the map spike.
 
 ### HOW-04 When a Waypoint is done
 
@@ -51,7 +50,7 @@ An archived Waypoint keeps its links and Activities, drops out of lists, the map
 
 ### HOW-21 Waypoint lists and pages
 
-The Waypoints page lists each non-archived Waypoint with its title, place name or “No location”, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
+The Waypoints page lists each non-archived Waypoint with its title, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
 
 ---
 
