@@ -14,11 +14,11 @@
   {% if not total %}
     {% include "shared/patterns/empty.html" with text="No Activities yet." only %}
   {% elif activities %}
-    {% include "yonder/activity_cards.html" with activities=first_activities only %}
+    {% include "yonder/activities/cards.html" with activities=first_activities only %}
     {% if remaining_activities %}
       <details>
         <summary>Show remaining Activities ({{ remaining_count }})</summary>
-        {% include "yonder/activity_cards.html" with activities=remaining_activities only %}
+        {% include "yonder/activities/cards.html" with activities=remaining_activities only %}
       </details>
     {% endif %}
   {% else %}

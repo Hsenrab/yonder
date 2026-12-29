@@ -109,7 +109,7 @@ def activities(request):
     total = len(list_activities(request.person)) if query else len(items)
     return render(
         request,
-        "yonder/activities.html",
+        "yonder/activities/list.html",
         {
             "activities": items,
             "first_activities": items[:10],
@@ -134,7 +134,7 @@ def activity_detail(request, activity_id):
         raise Http404
     return render(
         request,
-        "yonder/activity_detail.html",
+        "yonder/activities/detail.html",
         {
             "activity": activity,
             "can_change": request.person.level == Person.Level.OWNER,
@@ -201,7 +201,7 @@ def activity_form(request, activity_id=None):
     )
     return render(
         request,
-        "yonder/activity_form.html",
+        "yonder/activities/form.html",
         {
             "form": form,
             "title": "Edit Activity" if activity else "Add an Activity",
