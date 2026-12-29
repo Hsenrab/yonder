@@ -1,1 +1,1 @@
-AREAS = ("yonder", "waypoints")
+AREAS = ("yonder", "waypoints", "places")

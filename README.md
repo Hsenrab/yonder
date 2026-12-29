@@ -27,6 +27,15 @@ The local map dependency is MapLibre GL JS 6.23.1, with its licence in
 `yonder/static/yonder/vendor/maplibre-gl-6.23.1/`. It is not loaded until a map
 page is added.
 
+## Place search
+
+Place search answers with made-up places unless `PLACE_SEARCH_PROVIDER=azure`
+is set. To try real Azure Maps on your laptop, also run `az login` and set
+`AZURE_MAPS_CLIENT_ID` to the Maps account's client ID. Your account needs the
+Azure Maps Search and Render Data Reader role. There is no key.
+`PLACE_SEARCH_MONTHLY_LIMIT` (default 4000) and `PLACE_SEARCH_CACHE_DAYS`
+(default 30) are optional, as is `PLACE_SEARCH_TIMEOUT_SECONDS` (default 5).
+
 ## First deploy
 
 Before setting up Azure from your Windows laptop, install Azure CLI, GitHub CLI,
