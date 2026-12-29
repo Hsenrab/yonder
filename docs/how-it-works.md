@@ -42,7 +42,7 @@ A Waypoint's form accepts a place name and manually entered latitude and longitu
 
 ### HOW-04 When a Waypoint is done
 
-A Waypoint is **done** when the number of Activities linked to it reaches its Activity target. I can mark it done, or not done, by hand; a hand-set status stays until the next new linked Activity, which works it out again. Removing an Activity works it out again too.
+A Waypoint is **done** when the number of Activities linked to it reaches its Activity target; otherwise it is **to do**. Archived takes precedence over both. Removing an Activity or a link works status out again. A hand-set override comes later.
 
 ### HOW-05 Archiving
 
@@ -60,11 +60,11 @@ The Waypoints page lists each non-archived Waypoint with its title, place name, 
 
 ### HOW-06 Activities
 
-An Activity has a title, a date (or a date range, e.g. a weekend), notes and an optional location (HOW-02). It is linked to none, one or several Waypoints. Recording an Activity from a Waypoint's page links it to that Waypoint.
+An Activity has a title, a start date and an optional end date no earlier than the start (e.g. a weekend), notes and an optional location (HOW-02). It is linked to none, one or several Waypoints. Activities are listed newest first and can be searched by title or notes. Recording an Activity from a Waypoint's page links it to that Waypoint when Activity pages are added.
 
 ### HOW-07 Activities are history
 
-Archiving a Waypoint, deleting an Idea or (later) deleting a Challenge never deletes Activities: links are removed, the Activities stay. An Activity can be edited or deleted; deleting one works out its Waypoints' status again (HOW-04).
+Archiving a Waypoint keeps its links, so Bring back restores everything. Deleting an Idea or (later) deleting a Challenge never deletes Activities: links are removed, the Activities stay. An Activity can be edited or deleted; deleting one works out its Waypoints' status again (HOW-04).
 
 ---
 
@@ -132,8 +132,8 @@ View-only people can ask but not change. The AI can be switched off and everythi
 
 ### HOW-17 Sample data
 
-The repo holds made-up sample data only (places and activities that cover the cases the map must handle). My real places and Activities are never committed.
-An optional phone-test set, loaded by management command for an active Owner, adds 500 fictional Waypoints across the UK, including 10 without a location; the normal sample set is unchanged.
+The repo holds made-up sample data only (places and Activities that cover the cases the map must handle). My real places and Activities are never committed.
+An optional phone-test set, loaded by management command for an active Owner, adds 500 fictional Waypoints across the UK, including 10 without a location, and a few Activities; the normal sample set is unchanged.
 
 ### HOW-18 Who can see what
 

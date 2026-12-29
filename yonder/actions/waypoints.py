@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.urls import reverse
 
 from shared.actions import action
@@ -15,16 +15,20 @@ from yonder.models import Waypoint, WaypointLink
 @action(kind="read", level="view")
 def located_waypoints(person):
     """Return plain data for located, non-archived Waypoints."""
-    waypoints = Waypoint.objects.filter(
-        archived=False,
-        latitude__isnull=False,
-        longitude__isnull=False,
-    ).order_by("title", "id")
+    waypoints = (
+        Waypoint.objects.filter(
+            archived=False,
+            latitude__isnull=False,
+            longitude__isnull=False,
+        )
+        .annotate(activity_count=Count("activities"))
+        .order_by("title", "id")
+    )
     return [
         {
             "title": waypoint.title,
             "type": "waypoint",
-            "status": "to do",
+            "status": waypoint.status,
             "latitude": float(waypoint.latitude),
             "longitude": float(waypoint.longitude),
             "url": reverse("waypoint_detail", args=[waypoint.pk]),
@@ -43,14 +47,22 @@ def list_waypoints(person, query="", archived=False):
         waypoints = waypoints.filter(
             Q(title__icontains=query) | Q(description__icontains=query)
         )
-    return list(waypoints.order_by("title", "id")), all_waypoints.count()
+    return (
+        list(
+            waypoints.annotate(activity_count=Count("activities")).order_by(
+                "title", "id"
+            )
+        ),
+        all_waypoints.count(),
+    )
 
 
 @action(kind="read", level="view")
 def get_waypoint(person, waypoint_id, archived=False):
     """Get one Waypoint matching its archive state."""
     return (
-        Waypoint.objects.prefetch_related("links")
+        Waypoint.objects.annotate(activity_count=Count("activities"))
+        .prefetch_related("links")
         .filter(pk=waypoint_id, archived=archived)
         .first()
     )

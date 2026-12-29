@@ -3,9 +3,11 @@ from django.urls import reverse
 
 from shared.access.models import Person
 from shared.actions import NotAllowed
+from yonder.actions.activities import create_activity, delete_activity
 from yonder.actions.waypoints import (
     archive_waypoint,
     create_waypoint,
+    list_waypoints,
     located_waypoints,
 )
 
@@ -64,3 +66,36 @@ def test_map_data_requires_active_person_and_get(client):
     assert client.get(reverse("map_data")).status_code == 403
     with pytest.raises(NotAllowed):
         located_waypoints(owner)
+
+
+def test_map_data_updates_when_activity_is_added_and_deleted(client):
+    owner = Person.objects.get(email="owner@example.invalid")
+    waypoint = create_waypoint(owner, title="Place", latitude=51, longitude=-1)
+    client.post("/dev/people/", {"email": owner.email})
+    assert client.get(reverse("map_data")).json()[0]["status"] == "to do"
+
+    activity = create_activity(
+        owner, title="Visit", start_date="2026-01-01", waypoints=[waypoint]
+    )
+    assert client.get(reverse("map_data")).json()[0]["status"] == "done"
+    delete_activity(
+        owner, {"id": activity.pk, "version": activity.changed_at.isoformat()}
+    )
+    assert client.get(reverse("map_data")).json()[0]["status"] == "to do"
+
+
+def test_waypoint_reads_use_annotated_activity_counts(django_assert_num_queries):
+    owner = Person.objects.get(email="owner@example.invalid")
+    to_do = create_waypoint(owner, title="To do", latitude=51, longitude=-1)
+    done = create_waypoint(owner, title="Done", latitude=52, longitude=-2)
+    create_activity(owner, title="Visit", start_date="2026-01-01", waypoints=[done])
+
+    with django_assert_num_queries(1):
+        map_data = located_waypoints(owner)
+    assert [item["status"] for item in map_data] == ["done", "to do"]
+
+    with django_assert_num_queries(2):
+        waypoints, total = list_waypoints(owner)
+        statuses = {waypoint.title: waypoint.status for waypoint in waypoints}
+    assert total == 2
+    assert statuses == {to_do.title: "to do", done.title: "done"}

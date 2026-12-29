@@ -13,15 +13,15 @@ Install dependencies with `python -m pip install -r requirements.txt`, run `pyth
 Run `bash scripts/check` before pushing.
 Run `bash scripts/check-all` before a feature pull request to main or in CI.
 
-To load the fictional waypoint examples, run `python manage.py shell` and call
+To load the fictional Waypoint and Activity examples, run `python manage.py shell` and call
 `load_sample_waypoints(person)` from `yonder.sample_data`, passing an active owner
 `Person`. Running it again skips sample titles already present; it never replaces
 existing records.
 
 For the larger fictional phone-test set, run
 `python manage.py load_phone_test_waypoints OWNER_EMAIL`, using an active Owner's
-email. It adds 500 Waypoints, including 10 without coordinates, and skips existing
-titles on repeat runs. It does not change the normal sample set.
+email. It adds 500 Waypoints, including 10 without coordinates, and a few Activities,
+and skips existing titles on repeat runs. It does not change the normal sample set.
 
 The local map dependency is MapLibre GL JS 6.23.1, with its licence in
 `yonder/static/yonder/vendor/maplibre-gl-6.23.1/`. It is not loaded until a map
