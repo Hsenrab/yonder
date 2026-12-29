@@ -7,11 +7,14 @@
     {% include "shared/patterns/error_summary.html" with form=form only %}
     {% for field in form %}
       {% if field.name == "waypoints" %}
-        <fieldset>
-          <legend>Linked Waypoints</legend>
-          {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<span>{{ error }}</span> {% endfor %}</span>{% endif %}
-          {{ field }}
-        </fieldset>
+        <details>
+          <summary>Choose linked Waypoints ({{ field.value|length }} selected)</summary>
+          <fieldset>
+            <legend>Linked Waypoints</legend>
+            {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<span>{{ error }}</span> {% endfor %}</span>{% endif %}
+            {{ field }}
+          </fieldset>
+        </details>
       {% else %}
         <p>
           {{ field.label_tag }}

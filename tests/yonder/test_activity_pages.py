@@ -51,10 +51,15 @@ def test_list_search_cards_and_remaining(client, owner):
 def test_record_from_waypoint_and_progress(client, owner):
     sign_in(client)
     waypoint = create_waypoint(owner, title="Explore", activity_target=2)
+    for index in range(11):
+        create_waypoint(owner, title=f"Other {index:02}")
     url = f"/activities/add/?waypoint={waypoint.pk}"
     response = client.get(url)
     page = response.content.decode()
     assert response.context["form"]["waypoints"].value() == [waypoint.pk]
+    assert "Choose linked Waypoints (1 selected)" in page
+    summary = page.index("<summary>Choose linked Waypoints")
+    assert summary < page.index("Other 10") < page.index("</details>", summary)
     assert "checked" in page
     assert f'href="/waypoints/{waypoint.pk}/">Cancel</a>' in page
     response = client.post(
@@ -73,6 +78,27 @@ def test_record_from_waypoint_and_progress(client, owner):
     )
     assert "2 / 2" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
     assert "Done" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
+
+
+def test_waypoint_activity_history_folds_after_ten(client, owner):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Explore")
+    for day in range(1, 13):
+        create_activity(
+            owner,
+            title=f"Visit {day:02}",
+            start_date=date(2026, 12, day),
+            waypoints=[waypoint],
+        )
+
+    page = client.get(f"/waypoints/{waypoint.pk}/").content.decode()
+    summary = page.index("<summary>Show remaining Activities (2)</summary>")
+    details = page.rfind("<details>", 0, summary)
+    remaining = page[details : page.index("</details>", summary)]
+    visible = page[:details]
+    assert "Visit 12" in visible and "Visit 03" in visible
+    assert "Visit 02" not in visible and "Visit 02" in remaining
+    assert "Show remaining Activities (2)" in page
 
 
 def test_form_validation_and_edit_preserves_archived_links(client, owner):
