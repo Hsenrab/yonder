@@ -34,7 +34,7 @@ is set. To try real Azure Maps on your laptop, also run `az login` and set
 `AZURE_MAPS_CLIENT_ID` to the Maps account's client ID. Your account needs the
 Azure Maps Search and Render Data Reader role. There is no key.
 `PLACE_SEARCH_MONTHLY_LIMIT` (default 4000) and `PLACE_SEARCH_CACHE_DAYS`
-(default 30) are optional.
+(default 30) are optional, as is `PLACE_SEARCH_TIMEOUT_SECONDS` (default 5).
 
 ## First deploy
 

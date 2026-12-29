@@ -10,7 +10,6 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 MAX_RESULTS = 5
-TIMEOUT_SECONDS = 5
 FAKE_PLACES = [
     {"name": "Made-up Garden, Exampleton, UK", "latitude": 51.5, "longitude": -2.5},
     {"name": "Made-up Castle, Sampleford, UK", "latitude": 54.0, "longitude": -1.5},
@@ -55,7 +54,7 @@ def azure_maps_search(query, before_call):
         },
     )
     before_call()
-    with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+    with urlopen(request, timeout=settings.PLACE_SEARCH_TIMEOUT_SECONDS) as response:
         found = json.load(response)["results"]
 
     uk = [result for result in found if result["address"].get("countryCode") == "GB"]

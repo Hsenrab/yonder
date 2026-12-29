@@ -1,7 +1,7 @@
 import io
 import json
 from datetime import timedelta
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from azure.core.exceptions import ClientAuthenticationError
@@ -40,12 +40,14 @@ def azure(settings, monkeypatch):
         def __init__(self):
             self.results = [found("Fictional garden")]
             self.requests = []
+            self.timeouts = []
 
         def get_token(self, scope):
             return type("Token", (), {"token": "pretend"})
 
         def urlopen(self, request, timeout):
             self.requests.append(request)
+            self.timeouts.append(timeout)
             if self.error:
                 raise self.error
             return io.BytesIO(json.dumps({"results": self.results}).encode())
@@ -66,7 +68,8 @@ def test_fake_provider_is_the_default(owner, settings, monkeypatch):
     assert not PlaceSearchUsage.objects.exists()
 
 
-def test_results_are_uk_first_and_include_abroad(owner, azure):
+def test_results_are_uk_first_and_include_abroad(owner, azure, settings):
+    settings.PLACE_SEARCH_TIMEOUT_SECONDS = 12
     azure.results = [found("Abroad", "FR")] + [found(f"UK {n}") for n in range(6)]
     places, message = search_places(owner, "garden")
     assert message == ""
@@ -80,6 +83,7 @@ def test_results_are_uk_first_and_include_abroad(owner, azure):
     assert places[0]["latitude"] == 51.5
     assert places[0]["longitude"] == -2.5
     assert azure.requests[0].get_header("X-ms-client-id") == "pretend-client"
+    assert azure.timeouts == [12]
 
 
 def test_no_results_returns_an_empty_list(owner, azure):
@@ -116,11 +120,28 @@ def test_search_rests_at_the_monthly_limit(owner, azure, settings, monkeypatch):
 
 @pytest.mark.parametrize(
     "error",
-    [TimeoutError(), URLError("down"), ClientAuthenticationError("no sign-in")],
+    [
+        TimeoutError(),
+        URLError("down"),
+        HTTPError("https://example.invalid", 503, "", {}, None),
+    ],
 )
 def test_failure_returns_a_friendly_message(owner, azure, error):
     azure.error = error
     assert search_places(owner, "garden") == ([], NOT_WORKING)
+    assert not PlaceSearchCache.objects.exists()
+    assert len(azure.requests) == 1
+    assert PlaceSearchUsage.objects.get().calls == 1
+
+
+def test_sign_in_failure_does_not_make_or_count_a_request(owner, azure, monkeypatch):
+    def fail_token(scope):
+        raise ClientAuthenticationError("no sign-in")
+
+    monkeypatch.setattr(azure, "get_token", fail_token)
+    assert search_places(owner, "garden") == ([], NOT_WORKING)
+    assert not azure.requests
+    assert not PlaceSearchUsage.objects.exists()
     assert not PlaceSearchCache.objects.exists()
 
 
