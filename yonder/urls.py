@@ -4,6 +4,7 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("map/data/", views.map_data, name="map_data"),
     path("waypoints/", views.waypoints, name="waypoints"),
     path("waypoints/add/", views.waypoint_form, name="waypoint_add"),
     path(

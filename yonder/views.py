@@ -3,7 +3,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
@@ -20,9 +20,16 @@ from yonder.actions.waypoints import (
     edit_waypoint,
     get_waypoint,
     list_waypoints,
+    located_waypoints,
     propose_archive_waypoint,
 )
 from yonder.forms import WaypointForm
+
+
+@require_person
+@require_http_methods(["GET"])
+def map_data(request):
+    return JsonResponse(located_waypoints(request.person), safe=False)
 
 
 @require_person

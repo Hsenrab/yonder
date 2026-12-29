@@ -53,3 +53,27 @@ def load_sample_waypoints(person):
             )
             if index in (18, 19):
                 archive_waypoint(person, waypoint)
+
+
+@action(kind="change", level="owner")
+def load_phone_test_waypoints(person):
+    """Create a separate fictional dataset for testing a larger map."""
+    locations = [(sample[2], sample[3]) for sample in SAMPLE_WAYPOINTS[:16]]
+    with transaction.atomic():
+        existing = set(Waypoint.objects.values_list("title", flat=True))
+        for index in range(500):
+            title = f"Fictional phone test Waypoint {index + 1:03}"
+            if title in existing:
+                continue
+            latitude, longitude = locations[index % len(locations)]
+            create_waypoint(
+                person,
+                title=title,
+                place_name=f"Imaginary place {index + 1:03}" if index < 490 else "",
+                latitude=round(latitude + (index // 16) * 0.003, 6)
+                if index < 490
+                else None,
+                longitude=round(longitude + (index // 16) * 0.003, 6)
+                if index < 490
+                else None,
+            )
