@@ -85,3 +85,14 @@ class WaypointLink(models.Model):
 
     class Meta:
         ordering: ClassVar = ["position", "pk"]
+
+
+class PlaceSearchCache(models.Model):
+    query = models.CharField(max_length=200, unique=True)
+    results = models.JSONField()
+    fetched_at = models.DateTimeField()
+
+
+class PlaceSearchUsage(models.Model):
+    month = models.DateField(unique=True)
+    calls = models.PositiveIntegerField(default=0)
