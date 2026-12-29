@@ -80,7 +80,10 @@ class Waypoint(Recorded):
     def status(self):
         if self.archived:
             return "archived"
-        return "done" if self.activities.count() >= self.activity_target else "to do"
+        activity_count = getattr(self, "activity_count", None)
+        if activity_count is None:
+            activity_count = self.activities.count()
+        return "done" if activity_count >= self.activity_target else "to do"
 
 
 class Activity(Recorded):
