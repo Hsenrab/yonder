@@ -6,7 +6,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse
 
-from shared.access.models import Person
 from shared.actions import action
 from shared.import_export import Proposal
 from shared.records import stamp
@@ -15,9 +14,8 @@ from yonder.models import Waypoint, WaypointLink
 
 @action(kind="read", level="view")
 def located_waypoints(person):
-    """Return plain data for the owner's located, non-archived Waypoints."""
+    """Return plain data for located, non-archived Waypoints."""
     waypoints = Waypoint.objects.filter(
-        created_by__level=Person.Level.OWNER,
         archived=False,
         latitude__isnull=False,
         longitude__isnull=False,

@@ -8,21 +8,25 @@ from yonder.actions.waypoints import (
     create_waypoint,
     located_waypoints,
 )
-from yonder.models import Waypoint
 
 pytestmark = [pytest.mark.area_waypoints, pytest.mark.django_db]
 
 
-def test_map_data_contains_only_located_active_owner_records(client):
+def test_map_data_contains_only_located_active_records_for_every_person(client):
     owner = Person.objects.get(email="owner@example.invalid")
     viewer = Person.objects.get(email="viewer@example.invalid")
+    former_owner = Person.objects.create(
+        email="former-owner@example.invalid", level=Person.Level.OWNER
+    )
     waypoint = create_waypoint(owner, title="Fictional garden", latitude=0, longitude=0)
+    former_owner_waypoint = create_waypoint(
+        former_owner, title="Former owner's place", latitude=1, longitude=1
+    )
+    former_owner.level = Person.Level.VIEW_ONLY
+    former_owner.save(update_fields=["level"])
     create_waypoint(owner, title="No location")
     archived = create_waypoint(owner, title="Archived", latitude=51, longitude=-1)
     archive_waypoint(owner, archived)
-    Waypoint.objects.create(
-        title="Not the owner's", latitude=52, longitude=-2, created_by=viewer
-    )
 
     client.post("/dev/people/", {"email": owner.email})
     response = client.get(reverse("map_data"))
@@ -35,7 +39,15 @@ def test_map_data_contains_only_located_active_owner_records(client):
             "latitude": 0.0,
             "longitude": 0.0,
             "url": reverse("waypoint_detail", args=[waypoint.pk]),
-        }
+        },
+        {
+            "title": "Former owner's place",
+            "type": "waypoint",
+            "status": "to do",
+            "latitude": 1.0,
+            "longitude": 1.0,
+            "url": reverse("waypoint_detail", args=[former_owner_waypoint.pk]),
+        },
     ]
 
     client.post("/dev/people/", {"email": viewer.email})
