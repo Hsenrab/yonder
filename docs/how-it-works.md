@@ -64,7 +64,7 @@ An Activity has a title, a start date and an optional end date no earlier than t
 
 ### HOW-07 Activities are history
 
-Archiving a Waypoint keeps its links to Activities, including when it is brought back. Deleting an Idea or (later) a Challenge never deletes Activities. An Activity can be edited or deleted; deleting one works out its Waypoints' status again (HOW-04).
+Archiving a Waypoint keeps its links, so Bring back restores everything. Deleting an Idea or (later) deleting a Challenge never deletes Activities: links are removed, the Activities stay. An Activity can be edited or deleted; deleting one works out its Waypoints' status again (HOW-04).
 
 ---
 
