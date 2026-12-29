@@ -15,16 +15,20 @@ from yonder.models import Waypoint, WaypointLink
 @action(kind="read", level="view")
 def located_waypoints(person):
     """Return plain data for located, non-archived Waypoints."""
-    waypoints = Waypoint.objects.filter(
-        archived=False,
-        latitude__isnull=False,
-        longitude__isnull=False,
-    ).order_by("title", "id")
+    waypoints = (
+        Waypoint.objects.filter(
+            archived=False,
+            latitude__isnull=False,
+            longitude__isnull=False,
+        )
+        .prefetch_related("activities")
+        .order_by("title", "id")
+    )
     return [
         {
             "title": waypoint.title,
             "type": "waypoint",
-            "status": "to do",
+            "status": waypoint.status,
             "latitude": float(waypoint.latitude),
             "longitude": float(waypoint.longitude),
             "url": reverse("waypoint_detail", args=[waypoint.pk]),

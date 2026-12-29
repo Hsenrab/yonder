@@ -1,8 +1,9 @@
 from django.db import transaction
 
 from shared.actions import action
+from yonder.actions.activities import create_activity
 from yonder.actions.waypoints import archive_waypoint, create_waypoint
-from yonder.models import Waypoint
+from yonder.models import Activity, Waypoint
 
 SAMPLE_WAYPOINTS = [
     ("Find the Silver Cloud garden", "Cloudmere", 50.72, -4.11),
@@ -26,6 +27,30 @@ SAMPLE_WAYPOINTS = [
     ("Invent a moonberry recipe", "", None, None),
     ("Draw an imaginary walking map", "", None, None),
 ]
+
+SAMPLE_ACTIVITIES = [
+    ("A day in the Silver Cloud garden", "2026-04-12", 0, "Cloudmere", 50.72, -4.11),
+    ("First Foxglove Lantern walk", "2026-05-04", 1, "", None, None),
+    ("A visit to the Clockwork Otter", "2026-06-08", 2, "Otterwick", 51.13, -2.72),
+    ("A fictional day out", "2026-07-01", None, "Moonfold", 51.41, -1.88),
+]
+
+
+def _load_activities(person, samples):
+    existing = set(Activity.objects.values_list("title", flat=True))
+    for title, start_date, waypoint_title, place_name, latitude, longitude in samples:
+        if title in existing:
+            continue
+        waypoint = Waypoint.objects.filter(title=waypoint_title).first()
+        create_activity(
+            person,
+            title=title,
+            start_date=start_date,
+            place_name=place_name,
+            latitude=latitude,
+            longitude=longitude,
+            waypoints=[waypoint] if waypoint else [],
+        )
 
 
 @action(kind="change", level="owner")
@@ -53,6 +78,20 @@ def load_sample_waypoints(person):
             )
             if index in (18, 19):
                 archive_waypoint(person, waypoint)
+        _load_activities(
+            person,
+            [
+                (
+                    title,
+                    start,
+                    SAMPLE_WAYPOINTS[index][0] if index is not None else None,
+                    place,
+                    lat,
+                    lon,
+                )
+                for title, start, index, place, lat, lon in SAMPLE_ACTIVITIES
+            ],
+        )
 
 
 @action(kind="change", level="owner")
@@ -77,3 +116,17 @@ def load_phone_test_waypoints(person):
                 if index < 490
                 else None,
             )
+        _load_activities(
+            person,
+            [
+                (
+                    f"Fictional phone test Activity {index:03}",
+                    "2026-06-01",
+                    f"Fictional phone test Waypoint {index:03}",
+                    "",
+                    None,
+                    None,
+                )
+                for index in range(1, 4)
+            ],
+        )
