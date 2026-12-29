@@ -62,7 +62,7 @@ def get_waypoint(person, waypoint_id, archived=False):
     """Get one Waypoint matching its archive state."""
     return (
         Waypoint.objects.annotate(activity_count=Count("activities"))
-        .prefetch_related("links")
+        .prefetch_related("links", "activities")
         .filter(pk=waypoint_id, archived=archived)
         .first()
     )

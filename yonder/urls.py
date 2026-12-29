@@ -5,6 +5,24 @@ from . import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("map/data/", views.map_data, name="map_data"),
+    path("activities/", views.activities, name="activities"),
+    path("activities/add/", views.activity_form, name="activity_add"),
+    path(
+        "activities/<int:activity_id>/", views.activity_detail, name="activity_detail"
+    ),
+    path(
+        "activities/<int:activity_id>/edit/", views.activity_form, name="activity_edit"
+    ),
+    path(
+        "activities/<int:activity_id>/delete/",
+        views.activity_delete,
+        name="activity_delete",
+    ),
+    path(
+        "activities/<int:activity_id>/delete/<uuid:token>/",
+        views.activity_delete_confirm,
+        name="activity_delete_confirm",
+    ),
     path("waypoints/", views.waypoints, name="waypoints"),
     path("waypoints/add/", views.waypoint_form, name="waypoint_add"),
     path(

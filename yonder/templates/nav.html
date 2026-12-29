@@ -1,1 +1,2 @@
 <a href="{% url 'waypoints' %}"{% if request.resolver_match.url_name == 'waypoints' or request.resolver_match.url_name == 'waypoint_detail' %} aria-current="page"{% endif %}>Waypoints</a>
+<a href="{% url 'activities' %}"{% if request.resolver_match.url_name == 'activities' or request.resolver_match.url_name == 'activity_detail' %} aria-current="page"{% endif %}>Activities</a>
