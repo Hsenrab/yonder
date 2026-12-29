@@ -18,9 +18,10 @@ To load the fictional waypoint examples, run `python manage.py shell` and call
 `Person`. Running it again skips sample titles already present; it never replaces
 existing records.
 
-For the larger fictional phone-test set, call `load_phone_test_waypoints(person)`
-instead. It adds 500 Waypoints, including 10 without coordinates, and also skips
-existing titles on repeat runs. It does not change the normal sample set.
+For the larger fictional phone-test set, run
+`python manage.py load_phone_test_waypoints OWNER_EMAIL`, using an active Owner's
+email. It adds 500 Waypoints, including 10 without coordinates, and skips existing
+titles on repeat runs. It does not change the normal sample set.
 
 The local map dependency is MapLibre GL JS 6.23.1, with its licence in
 `yonder/static/yonder/vendor/maplibre-gl-6.23.1/`. It is not loaded until a map
