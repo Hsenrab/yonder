@@ -1,6 +1,6 @@
 # Yonder: How It Works
 
-**Version 0.2 · 24 December 2026**
+**Version 0.3 · 29 December 2026**
 
 Describes what the app does. Each entry has an ID and title; numbers are never reused. *(Next)* and *(later)* mark entries outside the first epic.
 
@@ -38,7 +38,7 @@ Every Waypoint and Activity can be saved without a location. Only records with a
 
 ### HOW-03 Choosing a location
 
-A Waypoint's form accepts a place name and manually entered latitude and longitude. Both coordinates can be left empty; one alone or coordinates outside their allowed ranges are refused with a message. Cancel leaves without saving. Place search and a map preview come later, as does a warning when leaving a form with unsaved changes. A location with no result is **missing**, not guessed. The place search is chosen by the map spike.
+A Waypoint's form accepts a place name and manually entered latitude and longitude. Both coordinates can be left empty; one alone or coordinates outside their allowed ranges are refused with a message. Cancel leaves without saving. Place search runs on yonder's server using Azure Maps, signed in with Entra and no keys; a pretend search answers locally and in tests. Real searches are counted and pause at a monthly limit (4,000 by default) with a kind message. Results cover the world, UK first, and search runs only when I press Search. A location with no result is **missing**, not guessed. A small preview map on the form comes with Place search 2. A warning when leaving a form with unsaved changes still comes later (D-YON-010).
 
 ### HOW-04 When a Waypoint is done
 
@@ -72,7 +72,7 @@ Archiving a Waypoint, deleting an Idea or (later) deleting a Challenge never del
 
 ### HOW-08 The map
 
-The map shows every located, non-archived Waypoint and Activity. Each type has its own symbol shape, not just its own colour; done Waypoints look different from to-do ones. Close markers group into clusters that split as I zoom in. Tapping a marker opens a popup with the title and a link to the record. The map is the app's one JavaScript component (D-YON-006).
+The map shows every located, non-archived Waypoint and Activity. Each type has its own symbol shape, not just its own colour; done Waypoints look different from to-do ones. Close markers group into clusters that split as I zoom in. Tapping a marker opens a popup with the title and a link to the record. The map is the app's one JavaScript component (D-YON-006). It uses MapLibre GL JS, copied in and pinned, with all map code in one file, and OpenFreeMap tiles (D-YON-007, D-YON-008).
 
 ### HOW-09 Map and list
 
@@ -137,7 +137,7 @@ An optional phone-test set, loaded by management command for an active Owner, ad
 
 ### HOW-18 Who can see what
 
-Owner (me) and View only, from the starter's Sign-in. Until Sign-in exists, yonder runs on the laptop only.
+Owner (me) and View only, from the starter's Sign-in. Everyone signed in sees the same records; records are not owned by whoever created them. The Owner changes them and View only looks (D-YON-009). Until Sign-in exists, yonder runs on the laptop only.
 
 ### HOW-19 Export and import
 
