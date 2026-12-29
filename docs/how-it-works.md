@@ -133,6 +133,7 @@ View-only people can ask but not change. The AI can be switched off and everythi
 ### HOW-17 Sample data
 
 The repo holds made-up sample data only (places and activities that cover the cases the map must handle). My real places and Activities are never committed.
+An optional phone-test set, loaded by management command for an active Owner, adds 500 fictional Waypoints across the UK, including 10 without a location; the normal sample set is unchanged.
 
 ### HOW-18 Who can see what
 

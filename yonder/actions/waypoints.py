@@ -4,11 +4,33 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 
 from shared.actions import action
 from shared.import_export import Proposal
 from shared.records import stamp
 from yonder.models import Waypoint, WaypointLink
+
+
+@action(kind="read", level="view")
+def located_waypoints(person):
+    """Return plain data for located, non-archived Waypoints."""
+    waypoints = Waypoint.objects.filter(
+        archived=False,
+        latitude__isnull=False,
+        longitude__isnull=False,
+    ).order_by("title", "id")
+    return [
+        {
+            "title": waypoint.title,
+            "type": "waypoint",
+            "status": "to do",
+            "latitude": float(waypoint.latitude),
+            "longitude": float(waypoint.longitude),
+            "url": reverse("waypoint_detail", args=[waypoint.pk]),
+        }
+        for waypoint in waypoints
+    ]
 
 
 @action(kind="read", level="view")

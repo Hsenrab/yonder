@@ -2,6 +2,8 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
@@ -14,7 +16,7 @@ from yonder.actions.waypoints import (
     edit_waypoint,
 )
 from yonder.models import Waypoint
-from yonder.sample_data import load_sample_waypoints
+from yonder.sample_data import load_phone_test_waypoints, load_sample_waypoints
 
 pytestmark = [pytest.mark.area_waypoints, pytest.mark.django_db]
 
@@ -200,6 +202,26 @@ def test_loading_samples_twice_keeps_existing_records(owner):
     assert sample_with_links.links.count() == 2
     sample.refresh_from_db()
     assert sample.description == "Keep this"
+
+
+def test_phone_test_samples_are_optional_fictional_and_repeatable(owner):
+    call_command("load_phone_test_waypoints", owner.email)
+    assert Waypoint.objects.count() == 500
+    assert Waypoint.objects.filter(latitude__isnull=True).count() == 10
+    assert (
+        Waypoint.objects.filter(title__startswith="Fictional phone test").count() == 500
+    )
+    sample = Waypoint.objects.get(title="Fictional phone test Waypoint 001")
+    edit_waypoint(owner, sample, title=sample.title, description="Keep this")
+    call_command("load_phone_test_waypoints", owner.email)
+    assert Waypoint.objects.count() == 500
+    sample.refresh_from_db()
+    assert sample.description == "Keep this"
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    with pytest.raises(NotAllowed):
+        load_phone_test_waypoints(viewer)
+    with pytest.raises(CommandError):
+        call_command("load_phone_test_waypoints", viewer.email)
 
 
 @pytest.mark.django_db(transaction=True)
