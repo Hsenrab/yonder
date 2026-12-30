@@ -25,6 +25,10 @@ def located_waypoints(person):
         .annotate(activity_count=Count("activities"))
         .order_by("title", "id")
     )
+    return waypoint_map_data(waypoints)
+
+
+def waypoint_map_data(waypoints):
     return [
         {
             "title": waypoint.title,
@@ -35,6 +39,20 @@ def located_waypoints(person):
             "url": reverse("waypoint_detail", args=[waypoint.pk]),
         }
         for waypoint in waypoints
+    ]
+
+
+@action(kind="read", level="view")
+def map_waypoints(person, record_type="", status=""):
+    waypoints = (
+        Waypoint.objects.filter(archived=False)
+        .annotate(activity_count=Count("activities"))
+        .order_by("title", "id")
+    )
+    return [
+        waypoint
+        for waypoint in waypoints
+        if record_type != "activity" and (not status or waypoint.status == status)
     ]
 
 
