@@ -16,6 +16,7 @@ from yonder.actions.activities import (
     StaleConfirmation as StaleActivityConfirmation,
 )
 from yonder.actions.activities import (
+    activity_map_data,
     create_activity,
     delete_activity,
     edit_activity,
@@ -49,13 +50,27 @@ def _map_filters(request):
     return record_type, status
 
 
+def _map_items(person, record_type, status):
+    waypoints = map_waypoints(person, record_type, status)
+    activities = list_activities(person) if record_type != "waypoint" else []
+    return waypoints, activities
+
+
+def _map_data(waypoints, activities):
+    return waypoint_map_data(
+        [item for item in waypoints if item.latitude is not None]
+    ) + activity_map_data([item for item in activities if item.latitude is not None])
+
+
 @require_person
 @require_http_methods(["GET"])
 def map_page(request):
     record_type, status = _map_filters(request)
-    items = map_waypoints(request.person, record_type, status)
+    items, activities = _map_items(request.person, record_type, status)
     located = [waypoint for waypoint in items if waypoint.latitude is not None]
     unlocated = [waypoint for waypoint in items if waypoint.latitude is None]
+    located_activities = [item for item in activities if item.latitude is not None]
+    unlocated_activities = [item for item in activities if item.latitude is None]
     for waypoint in items:
         waypoint.has_location = waypoint.latitude is not None
         waypoint.show_activity_target = waypoint.activity_target > 1
@@ -63,10 +78,14 @@ def map_page(request):
         request,
         "yonder/map.html",
         {
-            "waypoints": waypoint_map_data(located),
+            "waypoints": _map_data(items, activities),
             "located": located,
             "unlocated": unlocated,
-            "total": len(items),
+            "located_activities": located_activities,
+            "unlocated_activities": unlocated_activities,
+            "located_count": len(located) + len(located_activities),
+            "unlocated_count": len(unlocated) + len(unlocated_activities),
+            "total": len(items) + len(activities),
             "record_type": record_type,
             "status": status,
         },
@@ -77,13 +96,8 @@ def map_page(request):
 @require_http_methods(["GET"])
 def map_data(request):
     record_type, status = _map_filters(request)
-    items = map_waypoints(request.person, record_type, status)
-    return JsonResponse(
-        waypoint_map_data(
-            [waypoint for waypoint in items if waypoint.latitude is not None]
-        ),
-        safe=False,
-    )
+    waypoints, activities = _map_items(request.person, record_type, status)
+    return JsonResponse(_map_data(waypoints, activities), safe=False)
 
 
 @require_person
