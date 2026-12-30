@@ -13,6 +13,19 @@
   </dl>
   <h2>Activities</h2>
   <p>{{ waypoint.activity_count }} / {{ waypoint.activity_target }} · {{ waypoint.status|capfirst }}</p>
+  {% if waypoint.manual_done_at %}
+    <p>Marked {% if waypoint.manual_done %}done{% else %}not done{% endif %} by hand · {{ waypoint.manual_done_at|date:"j M y" }}</p>
+  {% endif %}
+  {% if can_change and not waypoint.archived %}
+    <form method="post" action="{% url 'waypoint_mark' waypoint.pk %}">
+      {% csrf_token %}
+      {% if waypoint.status == "done" %}
+        <button type="submit" name="status" value="to do">Mark as not done</button>
+      {% else %}
+        <button type="submit" name="status" value="done">Mark as done</button>
+      {% endif %}
+    </form>
+  {% endif %}
   {% if activities %}
     <ul>{% for activity in activities|slice:":10" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> — {{ activity.start_date|date:"d M y" }}</li>{% endfor %}</ul>
     {% if activities|length > 10 %}

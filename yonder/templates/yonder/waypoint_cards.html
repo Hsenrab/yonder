@@ -6,6 +6,7 @@
           <h2><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}">{{ waypoint.title }}</a></h2>
         </header>
         {% if waypoint.archived %}<p>{% include "shared/patterns/tag.html" with text="Archived" only %}</p>{% endif %}
+        {% if not waypoint.archived %}<p>{{ waypoint.status|capfirst }}</p>{% endif %}
         <p>{% if waypoint.has_location %}{{ waypoint.place_name|default:"No place name" }}{% else %}No location{% endif %}</p>
         {% if waypoint.show_activity_target %}<p>Activity target: {{ waypoint.activity_target }}</p>{% endif %}
       </article>

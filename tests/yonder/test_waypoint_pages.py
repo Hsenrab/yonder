@@ -1,7 +1,15 @@
 import pytest
 
 from shared.access.models import Person
-from yonder.actions.waypoints import archive_waypoint, create_waypoint, edit_waypoint
+from shared.actions import NotAllowed
+from yonder.actions.activities import create_activity
+from yonder.actions.waypoints import (
+    archive_waypoint,
+    bring_back_waypoint,
+    create_waypoint,
+    edit_waypoint,
+    mark_waypoint,
+)
 
 pytestmark = [pytest.mark.area_waypoints, pytest.mark.django_db]
 
@@ -148,6 +156,54 @@ def test_waypoint_detail_without_location_says_no_location(client, owner):
 
     assert response.status_code == 200
     assert b"<dd>No location</dd>" in response.content
+
+
+def test_manual_status_page_list_map_and_archive(client, owner):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Garden", latitude=51, longitude=-1)
+    url = f"/waypoints/{waypoint.pk}/"
+    mark_url = f"{url}mark/"
+    assert b"Mark as done" in client.get(url).content
+    assert client.get(mark_url).status_code == 405
+    assert client.post(mark_url, {"status": "invalid"}).status_code == 400
+    assert client.post(mark_url, {"status": "done"}).url == url
+    page = client.get(url).content.decode()
+    assert "0 / 1 · Done" in page
+    assert "Marked done by hand · " in page and "Mark as not done" in page
+    assert "Done" in client.get("/waypoints/").content.decode()
+    assert client.get("/map/data/").json()[0]["status"] == "done"
+    archive_waypoint(owner, waypoint)
+    waypoint.refresh_from_db()
+    assert waypoint.status == "archived"
+    assert client.post(mark_url, {"status": "done"}).status_code == 404
+    bring_back_waypoint(owner, waypoint)
+    waypoint.refresh_from_db()
+    assert waypoint.status == "done" and waypoint.manual_done_at is not None
+    create_activity(owner, title="Visit", start_date="2026-01-01", waypoints=[waypoint])
+    page = client.get(url).content.decode()
+    assert "1 / 1 · Done" in page and "by hand" not in page
+    assert client.post(mark_url, {"status": "to do"}).url == url
+    page = client.get(url).content.decode()
+    assert "1 / 1 · To do" in page and "Marked not done by hand · " in page
+    assert "Mark as done" in page
+    assert "To do" in client.get("/waypoints/").content.decode()
+    assert client.get("/map/data/").json()[0]["status"] == "to do"
+
+
+def test_mark_status_requires_active_owner(client, owner):
+    waypoint = create_waypoint(owner, title="Shared")
+    viewer = Person.objects.get(email="viewer@example.invalid")
+    sign_in(client, viewer.email)
+    url = f"/waypoints/{waypoint.pk}/"
+    assert b"Mark as done" not in client.get(url).content
+    assert client.post(f"{url}mark/", {"status": "done"}).status_code == 403
+    with pytest.raises(NotAllowed):
+        mark_waypoint(viewer, waypoint, done=True)
+    owner.active = False
+    with pytest.raises(NotAllowed):
+        mark_waypoint(owner, waypoint, done=True)
+    waypoint.refresh_from_db()
+    assert waypoint.manual_done is None
 
 
 def test_waypoint_detail_with_coordinates_but_no_place_name(client, owner):

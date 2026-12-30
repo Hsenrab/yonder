@@ -3,7 +3,7 @@ from uuid import uuid4
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
@@ -32,6 +32,7 @@ from yonder.actions.waypoints import (
     get_waypoint,
     list_waypoints,
     located_waypoints,
+    mark_waypoint,
     propose_archive_waypoint,
 )
 from yonder.forms import ActivityForm, WaypointForm
@@ -339,6 +340,26 @@ def waypoint_bring_back(request, waypoint_id):
         return no_access(request)
     messages.success(request, "Waypoint brought back.")
     return redirect("waypoints")
+
+
+@require_person
+@require_POST
+def waypoint_mark(request, waypoint_id):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    waypoint = get_waypoint(request.person, waypoint_id)
+    if waypoint is None:
+        raise Http404
+    value = request.POST.get("status")
+    if value not in ("done", "to do"):
+        return HttpResponseBadRequest("Choose a status.")
+    try:
+        mark_waypoint(request.person, waypoint, done=value == "done")
+    except NotAllowed:
+        return no_access(request)
+    except ValidationError:
+        raise Http404 from None
+    return redirect("waypoint_detail", waypoint_id=waypoint.pk)
 
 
 @require_person

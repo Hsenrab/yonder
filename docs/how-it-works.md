@@ -42,7 +42,7 @@ A Waypoint's form accepts a place name and manually entered latitude and longitu
 
 ### HOW-04 When a Waypoint is done
 
-A Waypoint is **done** when the number of Activities linked to it reaches its Activity target; otherwise it is **to do**. Archived takes precedence over both. Removing an Activity or a link works status out again. A hand-set override comes later.
+A Waypoint is **done** when the number of Activities linked to it reaches its Activity target; otherwise it is **to do**. The Owner can mark it done or not done by hand; its page shows that choice and the date. A new linked Activity, or editing or deleting a linked Activity, clears the hand-set choice and works status out again, including for links added or removed by an edit. Archived takes precedence over both; bringing a Waypoint back keeps its hand-set choice.
 
 ### HOW-05 Archiving
 
@@ -52,7 +52,7 @@ On a Waypoint's page, Archive asks for confirmation before hiding it from the no
 
 ### HOW-21 Waypoint lists and pages
 
-The Waypoints page lists each non-archived Waypoint with its title, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
+The Waypoints page lists each non-archived Waypoint with its title, status, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
 
 ---
 

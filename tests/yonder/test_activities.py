@@ -20,6 +20,7 @@ from yonder.actions.waypoints import (
     bring_back_waypoint,
     create_waypoint,
     located_waypoints,
+    mark_waypoint,
 )
 from yonder.models import Activity, Waypoint
 from yonder.sample_data import load_phone_test_waypoints, load_sample_waypoints
@@ -163,6 +164,71 @@ def test_links_derive_status_archive_and_map(owner):
     delete_activity(owner, confirmation(extra))
     assert Waypoint.objects.count() == 2
     assert first.status == "to do"
+
+
+def test_manual_status_is_cleared_by_new_linked_activity(owner):
+    first = create_waypoint(owner, title="First", activity_target=2)
+    other = create_waypoint(owner, title="Other")
+    mark_waypoint(owner, first, done=True)
+    mark_waypoint(owner, other, done=True)
+    create_activity(owner, title="Unlinked", start_date="2026-01-01")
+    first.refresh_from_db()
+    assert first.status == "done" and first.manual_done_at is not None
+    create_activity(owner, title="Visit", start_date="2026-01-01", waypoints=[first])
+    first.refresh_from_db()
+    other.refresh_from_db()
+    assert first.status == "to do"
+    assert first.manual_done is None and first.manual_done_at is None
+    assert other.status == "done" and other.manual_done_at is not None
+
+
+def test_edit_and_delete_clear_manual_status_for_affected_waypoints(owner):
+    first = create_waypoint(owner, title="First")
+    second = create_waypoint(owner, title="Second")
+    other = create_waypoint(owner, title="Other")
+    activity = create_activity(
+        owner, title="Visit", start_date="2026-01-01", waypoints=[first]
+    )
+    for waypoint in (first, second, other):
+        mark_waypoint(owner, waypoint, done=False)
+    edit_activity(
+        owner, activity, title="Moved", start_date="2026-01-01", waypoints=[second]
+    )
+    for waypoint in (first, second, other):
+        waypoint.refresh_from_db()
+    assert first.status == "to do" and first.manual_done is None
+    assert second.status == "done" and second.manual_done is None
+    assert other.manual_done is False
+    mark_waypoint(owner, second, done=False)
+    delete_activity(owner, confirmation(activity))
+    second.refresh_from_db()
+    other.refresh_from_db()
+    assert second.status == "to do" and second.manual_done is None
+    assert other.manual_done is False
+
+
+def test_edit_of_existing_link_clears_override_but_invalid_edit_does_not(owner):
+    waypoint = create_waypoint(owner, title="Plan")
+    activity = create_activity(
+        owner, title="Visit", start_date="2026-01-01", waypoints=[waypoint]
+    )
+    mark_waypoint(owner, waypoint, done=False)
+    with pytest.raises(ValidationError):
+        edit_activity(
+            owner,
+            activity,
+            title="Invalid",
+            start_date="2026-01-01",
+            latitude=1,
+            waypoints=[waypoint],
+        )
+    waypoint.refresh_from_db()
+    assert waypoint.status == "to do" and waypoint.manual_done is False
+    edit_activity(
+        owner, activity, title="Changed", start_date="2026-01-01", waypoints=[waypoint]
+    )
+    waypoint.refresh_from_db()
+    assert waypoint.status == "done" and waypoint.manual_done_at is None
 
 
 def test_invalid_edit_rolls_back_record_and_links(owner):
