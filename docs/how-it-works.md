@@ -60,7 +60,11 @@ The Waypoints page lists each non-archived Waypoint with its title, place name, 
 
 ### HOW-06 Activities
 
-An Activity has a title, a start date and an optional end date no earlier than the start (e.g. a weekend), notes and an optional location (HOW-02). It is linked to none, one or several Waypoints. Activities are listed newest first and can be searched by title or notes. Recording an Activity from a Waypoint's page links it to that Waypoint when Activity pages are added.
+An Activity has a title, a start date and an optional end date no earlier than the start (e.g. a weekend), notes and an optional location (HOW-02). It is linked to none, one or several Waypoints. Activities are listed newest first and can be searched by title or notes. Recording an Activity from a Waypoint's page starts the form with that Waypoint linked.
+
+### HOW-22 Activity pages
+
+The Activities page shows the first 10 matches as cards and folds the rest under “Show remaining Activities”. Each Activity page shows its dates, notes, location and linked Waypoints. The Owner can add, edit and delete Activities; the delete confirmation names the Waypoints to be unlinked. Archived Waypoints are not offered as new links, and existing links to them are kept when editing. A Waypoint's page shows its Activities, progress and status.
 
 ### HOW-07 Activities are history
 

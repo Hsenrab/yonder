@@ -10,7 +10,7 @@ from yonder.models import Activity
 @action(kind="read", level="view")
 def list_activities(person, query=""):
     """List Activities newest first, optionally searching title and notes."""
-    activities = Activity.objects.all()
+    activities = Activity.objects.prefetch_related("waypoints")
     query = query.strip()
     if query:
         activities = activities.filter(

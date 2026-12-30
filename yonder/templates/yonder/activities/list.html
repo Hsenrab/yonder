@@ -1,0 +1,27 @@
+{% extends "shared/base.html" %}
+{% block title %}Activities{% endblock %}
+{% block content %}
+  {% url 'activity_add' as add_url %}
+  {% if can_change %}{% include "shared/patterns/page_header.html" with title="Activities" action_url=add_url action_text="Add an Activity" only %}{% else %}{% include "shared/patterns/page_header.html" with title="Activities" only %}{% endif %}
+  <search>
+    <form class="filter-bar" action="{% url 'activities' %}" method="get">
+      <label for="activity-search">Search Activities</label>
+      <input id="activity-search" type="search" name="q" value="{{ query }}" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">Search</button>
+    </form>
+  </search>
+  <p>{{ count_text }}</p>
+  {% if not total %}
+    {% include "shared/patterns/empty.html" with text="No Activities yet." only %}
+  {% elif activities %}
+    {% include "yonder/activities/cards.html" with activities=first_activities only %}
+    {% if remaining_activities %}
+      <details>
+        <summary>Show remaining Activities ({{ remaining_count }})</summary>
+        {% include "yonder/activities/cards.html" with activities=remaining_activities only %}
+      </details>
+    {% endif %}
+  {% else %}
+    {% include "shared/patterns/empty.html" with text=empty_text only %}
+  {% endif %}
+{% endblock %}

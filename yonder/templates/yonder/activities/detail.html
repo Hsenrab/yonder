@@ -1,0 +1,25 @@
+{% extends "shared/base.html" %}
+{% block title %}{{ activity.title }}{% endblock %}
+{% block content %}
+  {% url 'activities' as back_url %}
+  {% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url only %}
+  <p>{{ activity.notes|default:"No notes."|linebreaksbr }}</p>
+  <dl>
+    <dt>Date</dt>
+    <dd>{{ activity.start_date|date:"d M y" }}{% if activity.end_date and activity.end_date != activity.start_date %} – {{ activity.end_date|date:"d M y" }}{% endif %}</dd>
+    <dt>Location</dt>
+    <dd>{{ activity.place_name|default:"No location" }}{% if activity.latitude != None %} ({{ activity.latitude }}, {{ activity.longitude }}){% endif %}</dd>
+  </dl>
+  <h2>Waypoints</h2>
+  {% if activity.waypoints.all %}
+    <ul>{% for waypoint in activity.waypoints.all %}<li><a href="{% url 'waypoint_detail' waypoint.pk %}">{{ waypoint.title }}</a></li>{% endfor %}</ul>
+  {% else %}
+    <p>No linked Waypoints.</p>
+  {% endif %}
+  {% if can_change %}
+    <p>
+      <a class="button button--primary" href="{% url 'activity_edit' activity.pk %}">Edit</a>
+      <a class="button" href="{% url 'activity_delete' activity.pk %}">Delete</a>
+    </p>
+  {% endif %}
+{% endblock %}

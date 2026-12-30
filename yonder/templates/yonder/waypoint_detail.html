@@ -11,6 +11,22 @@
     <dt>Activity target</dt>
     <dd>{{ waypoint.activity_target }}</dd>
   </dl>
+  <h2>Activities</h2>
+  <p>{{ waypoint.activity_count }} / {{ waypoint.activity_target }} · {{ waypoint.status|capfirst }}</p>
+  {% if activities %}
+    <ul>{% for activity in activities|slice:":10" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> — {{ activity.start_date|date:"d M y" }}</li>{% endfor %}</ul>
+    {% if activities|length > 10 %}
+      <details>
+        <summary>Show remaining Activities ({{ activities|length|add:"-10" }})</summary>
+        <ul>{% for activity in activities|slice:"10:" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> — {{ activity.start_date|date:"d M y" }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  {% else %}
+    <p>No Activities yet.</p>
+  {% endif %}
+  {% if can_change and not waypoint.archived %}
+    <p><a class="button" href="{% url 'activity_add' %}?waypoint={{ waypoint.pk }}">Record an Activity</a></p>
+  {% endif %}
   {% if waypoint.links.all %}
     <h2>Links</h2>
     <ul>

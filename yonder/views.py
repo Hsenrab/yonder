@@ -12,6 +12,17 @@ from shared.access.models import Person
 from shared.access.views import no_access, require_person
 from shared.actions import NotAllowed
 from shared.import_export import confirm_flow
+from yonder.actions.activities import (
+    StaleConfirmation as StaleActivityConfirmation,
+)
+from yonder.actions.activities import (
+    create_activity,
+    delete_activity,
+    edit_activity,
+    get_activity,
+    list_activities,
+    propose_delete_activity,
+)
 from yonder.actions.waypoints import (
     StaleConfirmation,
     archive_waypoint,
@@ -23,7 +34,7 @@ from yonder.actions.waypoints import (
     located_waypoints,
     propose_archive_waypoint,
 )
-from yonder.forms import WaypointForm
+from yonder.forms import ActivityForm, WaypointForm
 
 
 @require_person
@@ -81,8 +92,183 @@ def waypoint_detail(request, waypoint_id):
             "waypoint": waypoint,
             "has_location": waypoint.latitude is not None,
             "can_change": request.person.level == Person.Level.OWNER,
+            "activities": sorted(
+                waypoint.activities.all(),
+                key=lambda item: (item.start_date, item.pk),
+                reverse=True,
+            ),
         },
     )
+
+
+@require_person
+@require_http_methods(["GET"])
+def activities(request):
+    query = request.GET.get("q", "").strip()
+    items = list_activities(request.person, query)
+    total = len(list_activities(request.person)) if query else len(items)
+    return render(
+        request,
+        "yonder/activities/list.html",
+        {
+            "activities": items,
+            "first_activities": items[:10],
+            "remaining_activities": items[10:],
+            "remaining_count": max(len(items) - 10, 0),
+            "total": total,
+            "query": query,
+            "count_text": f"{len(items)} of {total} Activities"
+            if query
+            else f"{total} Activities",
+            "empty_text": f"No Activities match “{query}”.",
+            "can_change": request.person.level == Person.Level.OWNER,
+        },
+    )
+
+
+@require_person
+@require_http_methods(["GET"])
+def activity_detail(request, activity_id):
+    activity = get_activity(request.person, activity_id)
+    if activity is None:
+        raise Http404
+    return render(
+        request,
+        "yonder/activities/detail.html",
+        {
+            "activity": activity,
+            "can_change": request.person.level == Person.Level.OWNER,
+        },
+    )
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def activity_form(request, activity_id=None):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    activity = None
+    initial = {}
+    waypoint = None
+    if activity_id is not None:
+        activity = get_activity(request.person, activity_id)
+        if activity is None:
+            raise Http404
+        initial = {
+            name: getattr(activity, name)
+            for name in ActivityForm.Meta.fields
+            if name != "waypoints"
+        }
+        initial["waypoints"] = [
+            w.pk for w in activity.waypoints.all() if not w.archived
+        ]
+    elif request.GET.get("waypoint"):
+        try:
+            waypoint_id = int(request.GET["waypoint"])
+        except ValueError:
+            raise Http404 from None
+        waypoint = get_waypoint(request.person, waypoint_id)
+        if waypoint is None:
+            raise Http404
+        initial["waypoints"] = [waypoint.pk]
+    form = ActivityForm(
+        request.POST if request.method == "POST" else None, initial=initial
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            values = form.action_values()
+            if activity:
+                values["waypoints"] = list(values["waypoints"]) + [
+                    w for w in activity.waypoints.all() if w.archived
+                ]
+                activity = edit_activity(request.person, activity, **values)
+            else:
+                activity = create_activity(request.person, **values)
+        except NotAllowed:
+            return no_access(request)
+        except ValidationError as error:
+            for field, errors in error.message_dict.items():
+                form.add_error(field if field in form.fields else None, errors)
+        else:
+            messages.success(request, "Activity saved.")
+            return redirect("activity_detail", activity_id=activity.pk)
+    cancel_url = (
+        reverse("activity_detail", args=[activity.pk])
+        if activity
+        else reverse("waypoint_detail", args=[waypoint.pk])
+        if waypoint
+        else reverse("activities")
+    )
+    return render(
+        request,
+        "yonder/activities/form.html",
+        {
+            "form": form,
+            "title": "Edit Activity" if activity else "Add an Activity",
+            "cancel_url": cancel_url,
+        },
+        status=400 if form.errors else 200,
+    )
+
+
+@require_person
+@require_http_methods(["GET"])
+def activity_delete(request, activity_id):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    activity = get_activity(request.person, activity_id)
+    if activity is None:
+        raise Http404
+    token = uuid4()
+    request.session[f"delete_activity_{token}"] = {
+        "id": activity.pk,
+        "version": activity.changed_at.isoformat(),
+    }
+    return redirect("activity_delete_confirm", activity_id=activity.pk, token=token)
+
+
+@require_person
+@require_http_methods(["GET", "POST"])
+def activity_delete_confirm(request, activity_id, token):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    key = f"delete_activity_{token}"
+    inputs = request.session.get(key)
+    back = reverse("activity_detail", args=[activity_id])
+    if inputs and inputs["id"] != activity_id:
+        raise Http404
+    activity = get_activity(request.person, activity_id)
+    lines = []
+    if activity:
+        names = [waypoint.title for waypoint in activity.waypoints.all()]
+        lines = (
+            ["This Activity will be unlinked from: " + ", ".join(names) + "."]
+            if names
+            else ["This Activity is not linked to any Waypoints."]
+        )
+
+    def apply(proposal):
+        delete_activity(request.person, inputs)
+        return {"Activity deleted": 1}
+
+    try:
+        response = confirm_flow(
+            request,
+            lambda values: propose_delete_activity(request.person, values),
+            apply,
+            key,
+            back=back,
+            simple={"button_text": "Delete", "danger": True, "lines": lines},
+        )
+        if request.method == "POST" and "save" in request.POST and inputs:
+            return redirect("activities")
+        return response
+    except StaleActivityConfirmation:
+        request.session.pop(key, None)
+        messages.warning(request, "The Activity changed. Please try again.")
+        return redirect(back if activity else "activities")
+    except NotAllowed:
+        return no_access(request)
 
 
 @require_person
