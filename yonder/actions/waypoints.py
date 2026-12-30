@@ -5,6 +5,7 @@ from django.core.validators import URLValidator
 from django.db import transaction
 from django.db.models import Count, Q
 from django.urls import reverse
+from django.utils import timezone
 
 from shared.actions import action
 from shared.import_export import Proposal
@@ -208,4 +209,20 @@ def bring_back_waypoint(person, waypoint):
     waypoint.archived = False
     return _save(
         waypoint, person, update_fields=["archived", "changed_by", "changed_at"]
+    )
+
+
+@action(kind="change", level="owner")
+@transaction.atomic
+def mark_waypoint(person, waypoint, *, done):
+    """Set a Waypoint's status by hand."""
+    waypoint = Waypoint.objects.select_for_update().get(pk=waypoint.pk)
+    if waypoint.archived or not isinstance(done, bool):
+        raise ValidationError("Choose a status for an active Waypoint.")
+    waypoint.manual_done = done
+    waypoint.manual_done_at = timezone.now()
+    return _save(
+        waypoint,
+        person,
+        update_fields=["manual_done", "manual_done_at", "changed_by", "changed_at"],
     )

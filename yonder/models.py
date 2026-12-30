@@ -37,6 +37,8 @@ class Waypoint(Recorded):
         default=1, validators=[MinValueValidator(1)]
     )
     archived = models.BooleanField(default=False)
+    manual_done = models.BooleanField(null=True, blank=True)
+    manual_done_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar = [
@@ -80,6 +82,8 @@ class Waypoint(Recorded):
     def status(self):
         if self.archived:
             return "archived"
+        if self.manual_done is not None:
+            return "done" if self.manual_done else "to do"
         activity_count = getattr(self, "activity_count", None)
         if activity_count is None:
             activity_count = self.activities.count()

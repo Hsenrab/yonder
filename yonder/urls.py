@@ -41,6 +41,11 @@ urlpatterns = [
         name="waypoint_bring_back",
     ),
     path(
+        "waypoints/<int:waypoint_id>/mark/",
+        views.waypoint_mark,
+        name="waypoint_mark",
+    ),
+    path(
         "waypoints/<int:waypoint_id>/edit/",
         views.waypoint_form,
         name="waypoint_edit",

@@ -1,10 +1,11 @@
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from shared.actions import action
 from shared.import_export import Proposal
 from shared.records import stamp
-from yonder.models import Activity
+from yonder.models import Activity, Waypoint
 
 
 @action(kind="read", level="view")
@@ -26,6 +27,11 @@ def get_activity(person, activity_id):
 
 
 def _save(activity, person, waypoints):
+    waypoints = list(waypoints)
+    affected = (
+        set(activity.waypoints.values_list("pk", flat=True)) if activity.pk else set()
+    )
+    affected.update(waypoint.pk for waypoint in waypoints)
     for field in ("latitude", "longitude"):
         value = getattr(activity, field)
         if isinstance(value, float):
@@ -50,7 +56,17 @@ def _save(activity, person, waypoints):
         )
     )
     activity.waypoints.set(waypoints)
+    _clear_manual_status(person, affected)
     return activity
+
+
+def _clear_manual_status(person, waypoint_ids):
+    Waypoint.objects.filter(pk__in=waypoint_ids, manual_done__isnull=False).update(
+        manual_done=None,
+        manual_done_at=None,
+        changed_by=person,
+        changed_at=timezone.now(),
+    )
 
 
 @action(kind="change", level="owner")
@@ -134,4 +150,7 @@ def propose_delete_activity(person, inputs):
 @transaction.atomic
 def delete_activity(person, inputs):
     """Delete an unchanged Activity without deleting its Waypoints."""
-    _delete_candidate(inputs, lock=True).delete()
+    activity = _delete_candidate(inputs, lock=True)
+    waypoint_ids = list(activity.waypoints.values_list("pk", flat=True))
+    activity.delete()
+    _clear_manual_status(person, waypoint_ids)
