@@ -31,7 +31,6 @@ jobs:
       POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
       DATABASE_NAME: ${{ vars.DATABASE_NAME }}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${{ vars.APPLICATIONINSIGHTS_CONNECTION_STRING }}
-      DJANGO_SECRET_KEY_REFERENCE: ${{ vars.DJANGO_SECRET_KEY_REFERENCE }}
       APP_LOCATION: ${{ vars.APP_LOCATION || 'swedencentral' }}
     steps:
       - name: Validate release tag and record run start
@@ -63,18 +62,48 @@ jobs:
           persist-credentials: false
 
       - name: Sign in to Azure with OIDC
+        id: azure_login
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
+      - name: Explain a failed Azure sign-in
+        if: failure() && steps.azure_login.outcome == 'failure'
+        run: |
+          echo "Azure sign-in failed. On your laptop, rerun: scripts/setup-azure.ps1 -App $APP_NAME -Repo $GITHUB_REPOSITORY -SharedPrefix <prefix> -Apply"
+          echo "Then check that the subject it trusts matches the one GitHub sends."
+          python3 -c 'import base64, json, os, urllib.request
+          url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=api://AzureADTokenExchange"
+          scheme = "bearer "
+          headers = {"Authorization": scheme + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]}
+          with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=10) as response:
+              part = json.load(response)["value"].split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+          print("GitHub sends the subject: " + claims["sub"])' 2>/dev/null ||
+            echo "Could not read the subject GitHub sends."
+
       - name: Deploy app infrastructure
         run: |
-          if [[ "$DJANGO_SECRET_KEY_REFERENCE" != @Microsoft.KeyVault\(SecretUri=https://*.vault.azure.net/secrets/*\) ]]; then
-            echo "DJANGO_SECRET_KEY_REFERENCE must be an Azure Key Vault reference." >&2
-            exit 1
+          django_secret_key=""
+          existing_web_apps=$(az webapp list --resource-group "$APP_RESOURCE_GROUP" \
+            --query '[].name' --output tsv)
+          if grep -Fqx -- "$APP_NAME" <<< "$existing_web_apps"; then
+            django_secret_key=$(az webapp config appsettings list \
+              --resource-group "$APP_RESOURCE_GROUP" --name "$APP_NAME" \
+              --query "[?name=='DJANGO_SECRET_KEY'].value | [0]" --output tsv)
           fi
+          if [[ -z "$django_secret_key" || "$django_secret_key" == "None" ]]; then
+            django_secret_key=$(openssl rand -base64 48)
+          fi
+          mask_value=${django_secret_key//'%'/'%25'}
+          mask_value=${mask_value//$'\r'/'%0D'}
+          mask_value=${mask_value//$'\n'/'%0A'}
+          echo "::add-mask::$mask_value"
+          django_secret_key_parameter=$(python -c \
+            'import json, sys; print(json.dumps({"djangoSecretKey": {"value": sys.argv[1]}}))' \
+            "$django_secret_key")
           url=$(az deployment group create \
             --resource-group "$APP_RESOURCE_GROUP" \
             --template-file infra/main.bicep \
@@ -83,7 +112,7 @@ jobs:
               planResourceId="$PLAN_RESOURCE_ID" postgresHost="$POSTGRES_HOST" \
               databaseName="$DATABASE_NAME" \
               applicationInsightsConnectionString="$APPLICATIONINSIGHTS_CONNECTION_STRING" \
-              djangoSecretKey="$DJANGO_SECRET_KEY_REFERENCE" \
+              "$django_secret_key_parameter" \
             --query properties.outputs.webAppUrl.value -o tsv)
           test -n "$url"
           echo "APP_URL=$url" >> "$GITHUB_ENV"
