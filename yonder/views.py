@@ -40,6 +40,14 @@ from yonder.forms import ActivityForm, WaypointForm
 
 @require_person
 @require_http_methods(["GET"])
+def map_page(request):
+    return render(
+        request, "yonder/map.html", {"waypoints": located_waypoints(request.person)}
+    )
+
+
+@require_person
+@require_http_methods(["GET"])
 def map_data(request):
     return JsonResponse(located_waypoints(request.person), safe=False)
 

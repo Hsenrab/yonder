@@ -1,0 +1,13 @@
+{% extends "shared/base.html" %}
+{% load static %}
+{% block title %}Map{% endblock %}
+{% block content %}
+  {% include "shared/patterns/page_header.html" with title="Map" only %}
+  <p>Explore your located Waypoints. <a href="{% url 'waypoints' %}">View all Waypoints</a></p>
+  <p id="map-message" role="status" hidden>The map could not load fully. Please try again later.</p>
+  <div id="map" class="waypoint-map" aria-label="Map of Waypoints"></div>
+  {{ waypoints|json_script:"map-data" }}
+{% endblock %}
+{% block scripts %}
+  <script type="module" src="{% static 'yonder/map.js' %}"></script>
+{% endblock %}

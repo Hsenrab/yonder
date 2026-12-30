@@ -3,6 +3,13 @@
 
 }
 
+.waypoint-map {
+  height: clamp(24rem, 65dvh, 48rem);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
 .detail-pairs {
   display: grid;
   gap: var(--space-3);
