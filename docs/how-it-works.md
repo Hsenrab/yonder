@@ -78,6 +78,8 @@ Archiving a Waypoint keeps its links, so Bring back restores everything. Deletin
 
 The map shows every located, non-archived Waypoint and Activity. Each type has its own symbol shape, not just its own colour; done Waypoints look different from to-do ones. Close markers group into clusters that split as I zoom in. Tapping a marker opens a popup with the title and a link to the record. The map is the app's one JavaScript component (D-YON-006). It uses MapLibre GL JS, copied in and pinned, with all map code in one file, and OpenFreeMap tiles (D-YON-007, D-YON-008).
 
+The Map page currently shows located Waypoints; Activities are added in a later task. It opens fitted to those Waypoints, or on the UK when there are none. Tap a cluster to zoom in; the Waypoints list is available as an alternative.
+
 ### HOW-09 Map and list
 
 The same records are always shown as a list beside the map (below it on a phone), with the records without a location in their own section. Filters for type (Waypoint, Activity) and status (to do, done) change the map and list together. The list is the accessible alternative to the map.
