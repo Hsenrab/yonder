@@ -40,7 +40,7 @@ def test_map_page_uses_shared_located_waypoints(client):
         for directive in viewer_page["Content-Security-Policy"].split(";")
         if (parts := directive.split())
     }
-    assert "https://tiles.openfreemap.org" in policy["connect-src"]
+    assert policy["connect-src"] == ["'self'", "https://tiles.openfreemap.org"]
 
 
 def test_map_page_requires_sign_in_and_get(client):
