@@ -5,7 +5,7 @@
   {% include "shared/patterns/page_header.html" with title="Map" only %}
   <p>Explore your Waypoints on the map or in the list below.</p>
   <search>
-    <form class="filter-bar" action="{% url 'map' %}" method="get">
+    <form class="filter-bar" action="{% url 'map' %}" method="get" autocomplete="off">
       <label for="map-type">Type</label>
       <select id="map-type" name="type">
         <option value="">All types</option>
