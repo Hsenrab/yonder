@@ -84,7 +84,7 @@ The Map page opens fitted to the located Waypoints and Activities, or on the UK 
 
 The same records are always shown as a list beside the map (below it on a phone), with the records without a location in their own section. Filters for type (Waypoint, Activity) and status (to do, done) change the map and list together. The list is the accessible alternative to the map.
 
-The Map page lists Waypoints and Activities below the map, including a counted “No location yet” section. Its type and status filters are kept in the address, and work even when the map cannot load. Status filters apply only to Waypoints.
+The Map page lists Waypoints and Activities below the map, including a counted “No location yet” section. Each section shows the first 10 Activities and folds the rest under “Show remaining Activities”. Its type and status filters are kept in the address, and work even when the map cannot load. Status filters apply only to Waypoints.
 
 ### HOW-10 The map remembers where I was
 

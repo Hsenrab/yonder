@@ -31,7 +31,15 @@
     {% include "yonder/waypoint_cards.html" with waypoints=located subheading=True only %}
   {% endif %}
   {% if located_activities %}
-    {% include "yonder/activities/cards.html" with activities=located_activities subheading=True only %}
+    {% include "yonder/activities/cards.html" with activities=located_activities|slice:":10" subheading=True only %}
+    {% with remaining=located_activities|slice:"10:" %}
+      {% if remaining %}
+        <details>
+          <summary>Show remaining Activities ({{ remaining|length }})</summary>
+          {% include "yonder/activities/cards.html" with activities=remaining subheading=True only %}
+        </details>
+      {% endif %}
+    {% endwith %}
   {% endif %}
   {% if not located and not located_activities %}
     {% include "shared/patterns/empty.html" with text="No located records match these filters." only %}
@@ -42,7 +50,15 @@
     {% include "yonder/waypoint_cards.html" with waypoints=unlocated subheading=True only %}
   {% endif %}
   {% if unlocated_activities %}
-    {% include "yonder/activities/cards.html" with activities=unlocated_activities subheading=True only %}
+    {% include "yonder/activities/cards.html" with activities=unlocated_activities|slice:":10" subheading=True only %}
+    {% with remaining=unlocated_activities|slice:"10:" %}
+      {% if remaining %}
+        <details>
+          <summary>Show remaining Activities ({{ remaining|length }})</summary>
+          {% include "yonder/activities/cards.html" with activities=remaining subheading=True only %}
+        </details>
+      {% endif %}
+    {% endwith %}
   {% endif %}
   {% if not unlocated and not unlocated_activities %}
     {% include "shared/patterns/empty.html" with text="No records without a location match these filters." only %}

@@ -174,3 +174,39 @@ def test_activities_on_map_and_list_respect_type_not_waypoint_status(client):
                 item.title for item in filtered.context["unlocated_activities"]
             ] == ["No place Activity"]
             assert "Waypoint</a>" not in filtered.content.decode()
+
+
+@pytest.mark.parametrize("count", [10, 12])
+def test_map_activity_sections_fold_after_ten(client, count):
+    owner = Person.objects.get(email="owner@example.invalid")
+    for index in range(count):
+        create_activity(
+            owner,
+            title=f"Located {index:02}",
+            start_date="2026-01-01",
+            latitude=51,
+            longitude=-1,
+        )
+        create_activity(owner, title=f"Unlocated {index:02}", start_date="2026-01-01")
+
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    response = client.get(reverse("map"), {"type": "activity"})
+    page = response.content.decode()
+    located, unlocated = page.split("<h2>No location yet</h2>")
+    for section, label in ((located, "Located"), (unlocated, "Unlocated")):
+        assert f"{count} / {2 * count} Activities" in section
+        if count == 10:
+            assert "Show remaining Activities" not in section
+            assert f"{label} 00</a>" in section
+        else:
+            visible, remaining = section.split("<details>")
+            assert "Show remaining Activities (2)</summary>" in remaining
+            assert f"{label} 02</a>" in visible
+            assert f"{label} 01</a>" not in visible
+            assert f"{label} 01</a>" in remaining
+            assert f"{label} 00</a>" in remaining
+    assert len(response.context["waypoints"]) == count
+    assert (
+        client.get(reverse("map_data"), {"type": "activity"}).json()
+        == response.context["waypoints"]
+    )
