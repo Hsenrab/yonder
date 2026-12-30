@@ -70,6 +70,12 @@ def test_map_filters_keep_cards_and_markers_in_sync_for_every_person(client):
         assert [item["title"] for item in response.context["waypoints"]] == [
             "Located done"
         ]
+        assert (
+            client.get(
+                reverse("map_data"), {"type": "waypoint", "status": "done"}
+            ).json()
+            == response.context["waypoints"]
+        )
         assert [item.title for item in response.context["located"]] == ["Located done"]
         assert [item.title for item in response.context["unlocated"]] == [
             "Unlocated done"
@@ -89,8 +95,13 @@ def test_map_filters_keep_cards_and_markers_in_sync_for_every_person(client):
     assert [item["title"] for item in response.context["waypoints"]] == [
         "Located to do"
     ]
+    assert (
+        client.get(reverse("map_data"), {"status": "to do"}).json()
+        == response.context["waypoints"]
+    )
     assert [item.title for item in response.context["unlocated"]] == ["Unlocated to do"]
     response = client.get(reverse("map"), {"type": "activity"})
     assert response.context["waypoints"] == []
     assert response.context["located"] == response.context["unlocated"] == []
+    assert client.get(reverse("map_data"), {"type": "activity"}).json() == []
     assert "0 / 0 Waypoints" in response.content.decode()

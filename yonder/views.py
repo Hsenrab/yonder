@@ -31,7 +31,6 @@ from yonder.actions.waypoints import (
     edit_waypoint,
     get_waypoint,
     list_waypoints,
-    located_waypoints,
     map_waypoints,
     mark_waypoint,
     propose_archive_waypoint,
@@ -40,15 +39,20 @@ from yonder.actions.waypoints import (
 from yonder.forms import ActivityForm, WaypointForm
 
 
-@require_person
-@require_http_methods(["GET"])
-def map_page(request):
+def _map_filters(request):
     record_type = request.GET.get("type", "")
     status = request.GET.get("status", "")
     if record_type not in ("waypoint", "activity"):
         record_type = ""
     if status not in ("to do", "done"):
         status = ""
+    return record_type, status
+
+
+@require_person
+@require_http_methods(["GET"])
+def map_page(request):
+    record_type, status = _map_filters(request)
     items = map_waypoints(request.person, record_type, status)
     located = [waypoint for waypoint in items if waypoint.latitude is not None]
     unlocated = [waypoint for waypoint in items if waypoint.latitude is None]
@@ -72,7 +76,14 @@ def map_page(request):
 @require_person
 @require_http_methods(["GET"])
 def map_data(request):
-    return JsonResponse(located_waypoints(request.person), safe=False)
+    record_type, status = _map_filters(request)
+    items = map_waypoints(request.person, record_type, status)
+    return JsonResponse(
+        waypoint_map_data(
+            [waypoint for waypoint in items if waypoint.latitude is not None]
+        ),
+        safe=False,
+    )
 
 
 @require_person
