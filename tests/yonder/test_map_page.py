@@ -35,7 +35,12 @@ def test_map_page_uses_shared_located_waypoints(client):
     assert b'id="map-data"' in viewer_page.content
     assert b"yonder/map.js" in viewer_page.content
     assert b'aria-current="page">Map</a>' in viewer_page.content
-    assert "https://tiles.openfreemap.org" in viewer_page["Content-Security-Policy"]
+    policy = {
+        parts[0]: parts[1:]
+        for directive in viewer_page["Content-Security-Policy"].split(";")
+        if (parts := directive.split())
+    }
+    assert "https://tiles.openfreemap.org" in policy["connect-src"]
 
 
 def test_map_page_requires_sign_in_and_get(client):
