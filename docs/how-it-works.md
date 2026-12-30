@@ -52,7 +52,7 @@ On a Waypoint's page, Archive asks for confirmation before hiding it from the no
 
 ### HOW-21 Waypoint lists and pages
 
-The Waypoints page lists each non-archived Waypoint with its title, status, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target.
+The Waypoints page lists each non-archived Waypoint with its title, status, place name, “No place name” when coordinates have no name, or “No location” when coordinates are missing, and an Activity target when it is greater than one. The first 10 matches are shown, with the rest available under “Show remaining Waypoints”. A search finds Waypoints by title or description and shows the matching count. Each Waypoint has a page with its description, web links, location and Activity target. Its details and Activities are grouped into cards, with Edit in the page header and Archive at the bottom for the Owner.
 
 ---
 
@@ -64,7 +64,7 @@ An Activity has a title, a start date and an optional end date no earlier than t
 
 ### HOW-22 Activity pages
 
-The Activities page shows the first 10 matches as cards and folds the rest under “Show remaining Activities”. Each Activity page shows its dates, notes, location and linked Waypoints. The Owner can add, edit and delete Activities; the delete confirmation names the Waypoints to be unlinked. Archived Waypoints are not offered as new links, and existing links to them are kept when editing. A Waypoint's page shows its Activities, progress and status.
+The Activities page shows the first 10 matches as cards and folds the rest under “Show remaining Activities”. Each Activity page shows its dates, notes, location and linked Waypoints; details and Waypoints are grouped into cards, with Edit in the header and Delete at the bottom for the Owner. The Owner can add, edit and delete Activities; the delete confirmation names the Waypoints to be unlinked. Archived Waypoints are not offered as new links, and existing links to them are kept when editing. A Waypoint's page shows its Activities, progress and status.
 
 ### HOW-07 Activities are history
 

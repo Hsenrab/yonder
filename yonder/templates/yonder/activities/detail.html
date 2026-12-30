@@ -1,25 +1,29 @@
 {% extends "shared/base.html" %}
+{% load shared_ui %}
 {% block title %}{{ activity.title }}{% endblock %}
 {% block content %}
   {% url 'activities' as back_url %}
-  {% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url only %}
+  {% url 'activity_edit' activity.pk as edit_url %}
+  {% if can_change %}{% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url action_url=edit_url action_text="Edit" only %}{% else %}{% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url only %}{% endif %}
   <p>{{ activity.notes|default:"No notes."|linebreaksbr }}</p>
-  <dl>
-    <dt>Date</dt>
-    <dd>{{ activity.start_date|date:"d M y" }}{% if activity.end_date and activity.end_date != activity.start_date %} – {{ activity.end_date|date:"d M y" }}{% endif %}</dd>
-    <dt>Location</dt>
-    <dd>{{ activity.place_name|default:"No location" }}{% if activity.latitude != None %} ({{ activity.latitude }}, {{ activity.longitude }}){% endif %}</dd>
-  </dl>
-  <h2>Waypoints</h2>
-  {% if activity.waypoints.all %}
-    <ul>{% for waypoint in activity.waypoints.all %}<li><a href="{% url 'waypoint_detail' waypoint.pk %}">{{ waypoint.title }}</a></li>{% endfor %}</ul>
-  {% else %}
-    <p>No linked Waypoints.</p>
-  {% endif %}
+  <article class="card patterns-section">
+    <header class="card__heading"><h2>Details</h2></header>
+    <dl class="detail-pairs">
+      <div><dt>Date</dt><dd><time datetime="{{ activity.start_date|date:'Y-m-d' }}">{{ activity.start_date|display_date }}</time>{% if activity.end_date and activity.end_date != activity.start_date %} – <time datetime="{{ activity.end_date|date:'Y-m-d' }}">{{ activity.end_date|display_date }}</time>{% endif %}</dd></div>
+      <div><dt>Location</dt><dd>{% if activity.place_name %}{{ activity.place_name }}{% else %}<small>No location</small>{% endif %}{% if activity.latitude != None %} ({{ activity.latitude }}, {{ activity.longitude }}){% endif %}</dd></div>
+    </dl>
+  </article>
+  <article class="card patterns-section">
+    <header class="card__heading"><h2>Waypoints</h2></header>
+    {% if activity.waypoints.all %}
+      <ul>{% for waypoint in activity.waypoints.all %}<li><a href="{% url 'waypoint_detail' waypoint.pk %}">{{ waypoint.title }}</a></li>{% endfor %}</ul>
+    {% else %}
+      {% include "shared/patterns/empty.html" with text="No linked Waypoints." only %}
+    {% endif %}
+  </article>
   {% if can_change %}
-    <p>
-      <a class="button button--primary" href="{% url 'activity_edit' activity.pk %}">Edit</a>
-      <a class="button" href="{% url 'activity_delete' activity.pk %}">Delete</a>
-    </p>
+    <div class="patterns-section">
+      <form method="get" action="{% url 'activity_delete' activity.pk %}"><button class="button--danger" type="submit">Delete</button></form>
+    </div>
   {% endif %}
 {% endblock %}

@@ -71,12 +71,12 @@ def test_record_from_waypoint_and_progress(client, owner):
     assert response.redirect_chain == [(f"/activities/{activity.pk}/", 302)]
     assert b"Activity saved." in response.content
     page = client.get(f"/waypoints/{waypoint.pk}/").content.decode()
-    assert "1 / 2" in page and "To do" in page and "First walk" in page
+    assert "1 of 2 done" in page and "To do" in page and "First walk" in page
     assert "Record an Activity" in page
     create_activity(
         owner, title="Second walk", start_date=date(2026, 12, 9), waypoints=[waypoint]
     )
-    assert "2 / 2" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
+    assert "2 of 2 done" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
     assert "Done" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
 
 
@@ -99,6 +99,54 @@ def test_waypoint_activity_history_folds_after_ten(client, owner):
     assert "Visit 12" in visible and "Visit 03" in visible
     assert "Visit 02" not in visible and "Visit 02" in remaining
     assert "Show remaining Activities (2)" in page
+
+
+def test_detail_cards_actions_dates_and_view_only(client, owner):
+    sign_in(client)
+    waypoint = create_waypoint(owner, title="Garden", activity_target=2)
+    waypoint_url = f"/waypoints/{waypoint.pk}/"
+    empty_page = client.get(waypoint_url).content.decode()
+    assert 'class="empty-state"' in empty_page
+    assert f'href="/activities/add/?waypoint={waypoint.pk}"' in empty_page
+    assert empty_page.index("Activity progress") < empty_page.index(
+        "No Activities yet."
+    )
+    assert empty_page.index("No Activities yet.") < empty_page.index("Mark as done")
+    assert empty_page.count("button--primary") == 1
+
+    activity = create_activity(
+        owner,
+        title="Walk",
+        start_date=date(2026, 12, 8),
+        end_date=date(2026, 12, 9),
+        waypoints=[waypoint],
+    )
+    page = client.get(waypoint_url).content.decode()
+    assert 'class="bar bar--compact"' in page
+    assert '>Walk</a> · <time datetime="2026-12-08">08 Dec 26</time>' in page
+    assert page.index(">To do</span>") < page.index("Activity progress")
+    assert page.index("Activity progress") < page.index(">Walk</a>")
+    assert page.index(">Walk</a>") < page.index("Mark as done")
+
+    activity_url = f"/activities/{activity.pk}/"
+    page = client.get(activity_url).content.decode()
+    assert page.count('class="card patterns-section"') == 2
+    assert '<time datetime="2026-12-08">08 Dec 26</time>' in page
+    assert '<time datetime="2026-12-09">09 Dec 26</time>' in page
+    assert f'href="{waypoint_url}">Garden</a>' in page
+    assert page.count("button--primary") == 1
+    assert page.count("button--danger") == 1
+    assert page.index("</article>") < page.index(">Delete</button>")
+
+    sign_in(client, "viewer@example.invalid")
+    for url in (waypoint_url, activity_url):
+        page = client.get(url).content.decode()
+        assert 'class="card patterns-section"' in page
+        assert "<button" not in page
+        assert "button--primary" not in page
+    empty = create_waypoint(owner, title="Empty")
+    page = client.get(f"/waypoints/{empty.pk}/").content.decode()
+    assert "No Activities yet." in page and "Record an Activity" not in page
 
 
 def test_form_validation_and_edit_preserves_archived_links(client, owner):
@@ -175,7 +223,7 @@ def test_delete_confirmation_cancel_stale_and_success(client, owner):
     response = client.post(confirm, {"save": "1"}, follow=True)
     assert b"Activity deleted" in response.content
     assert not Activity.objects.filter(pk=activity.pk).exists()
-    assert "0 / 1" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
+    assert "0 of 1 done" in client.get(f"/waypoints/{waypoint.pk}/").content.decode()
 
 
 def test_viewer_can_read_but_not_change(client, owner):

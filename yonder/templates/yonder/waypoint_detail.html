@@ -1,64 +1,61 @@
 {% extends "shared/base.html" %}
+{% load shared_ui %}
 {% block title %}{{ waypoint.title }}{% endblock %}
 {% block content %}
   {% url 'waypoints' as back_url %}
-  {% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url only %}
+  {% url 'waypoint_edit' waypoint.pk as edit_url %}
+  {% if can_change and not waypoint.archived %}{% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url action_url=edit_url action_text="Edit" only %}{% else %}{% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url only %}{% endif %}
   {% if waypoint.archived %}<p>{% include "shared/patterns/tag.html" with text="Archived" only %}</p>{% endif %}
   <p>{{ waypoint.description|default:"No description." }}</p>
-  <dl>
-    <dt>Location</dt>
-    <dd>{% if has_location %}{{ waypoint.place_name|default:"No place name" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}No location{% endif %}</dd>
-    <dt>Activity target</dt>
-    <dd>{{ waypoint.activity_target }}</dd>
-  </dl>
-  <h2>Activities</h2>
-  <p>{{ waypoint.activity_count }} / {{ waypoint.activity_target }} · {{ waypoint.status|capfirst }}</p>
-  {% if waypoint.manual_done_at %}
-    <p>Marked {% if waypoint.manual_done %}done{% else %}not done{% endif %} by hand · {{ waypoint.manual_done_at|date:"j M y" }}</p>
-  {% endif %}
-  {% if can_change and not waypoint.archived %}
-    <form method="post" action="{% url 'waypoint_mark' waypoint.pk %}">
-      {% csrf_token %}
-      {% if waypoint.status == "done" %}
-        <button type="submit" name="status" value="to do">Mark as not done</button>
-      {% else %}
-        <button type="submit" name="status" value="done">Mark as done</button>
+  <article class="card patterns-section">
+    <header class="card__heading"><h2>Details</h2></header>
+    <dl class="detail-pairs">
+      <div><dt>Location</dt><dd>{% if has_location %}{{ waypoint.place_name|default:"No place name" }} ({{ waypoint.latitude }}, {{ waypoint.longitude }}){% else %}<small>No location</small>{% endif %}</dd></div>
+      <div><dt>Activity target</dt><dd>{{ waypoint.activity_target }}</dd></div>
+    </dl>
+  </article>
+  <article class="card patterns-section">
+    <header class="card__heading"><h2>Activities</h2></header>
+    <p>{% if waypoint.status == "done" %}{% include "shared/patterns/tag.html" with text="Done" class_name="status status--complete" only %}{% elif waypoint.status == "to do" %}{% include "shared/patterns/tag.html" with text="To do" class_name="status status--not-started" only %}{% else %}{% include "shared/patterns/tag.html" with text="Archived" class_name="status status--not-started" only %}{% endif %}
+      {% if waypoint.manual_done_at %}<br><small>Marked {% if waypoint.manual_done %}done{% else %}not done{% endif %} by hand · <time datetime="{{ waypoint.manual_done_at|date:'Y-m-d' }}">{{ waypoint.manual_done_at|display_date }}</time></small>{% endif %}</p>
+    {% include "shared/patterns/bar.html" with done=waypoint.activity_count needed=waypoint.activity_target size="compact" label="Activity progress" only %}
+    {% if activities %}
+      <ul class="patterns-section">{% for activity in activities|slice:":10" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> · <time datetime="{{ activity.start_date|date:'Y-m-d' }}">{{ activity.start_date|display_date }}</time></li>{% endfor %}</ul>
+      {% if activities|length > 10 %}
+        <details>
+          <summary>Show remaining Activities ({{ activities|length|add:"-10" }})</summary>
+          <ul>{% for activity in activities|slice:"10:" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> · <time datetime="{{ activity.start_date|date:'Y-m-d' }}">{{ activity.start_date|display_date }}</time></li>{% endfor %}</ul>
+        </details>
       {% endif %}
-    </form>
-  {% endif %}
-  {% if activities %}
-    <ul>{% for activity in activities|slice:":10" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> — {{ activity.start_date|date:"d M y" }}</li>{% endfor %}</ul>
-    {% if activities|length > 10 %}
-      <details>
-        <summary>Show remaining Activities ({{ activities|length|add:"-10" }})</summary>
-        <ul>{% for activity in activities|slice:"10:" %}<li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a> — {{ activity.start_date|date:"d M y" }}</li>{% endfor %}</ul>
-      </details>
+    {% else %}
+      <div class="patterns-section">
+        {% url 'activity_add' as activity_add_url %}
+        {% if can_change and not waypoint.archived %}{% with waypoint_id=waypoint.pk|stringformat:"s" %}{% with link_url=activity_add_url|add:"?waypoint="|add:waypoint_id %}{% include "shared/patterns/empty.html" with text="No Activities yet." link_url=link_url link_text="Record an Activity" only %}{% endwith %}{% endwith %}{% else %}{% include "shared/patterns/empty.html" with text="No Activities yet." only %}{% endif %}
+      </div>
     {% endif %}
-  {% else %}
-    <p>No Activities yet.</p>
-  {% endif %}
-  {% if can_change and not waypoint.archived %}
-    <p><a class="button" href="{% url 'activity_add' %}?waypoint={{ waypoint.pk }}">Record an Activity</a></p>
-  {% endif %}
+    {% if can_change and not waypoint.archived %}
+      <div class="confirm-simple patterns-section">
+        <form method="get" action="{% url 'activity_add' %}"><input type="hidden" name="waypoint" value="{{ waypoint.pk }}"><button type="submit">Record an Activity</button></form>
+        <form method="post" action="{% url 'waypoint_mark' waypoint.pk %}">
+          {% csrf_token %}
+          {% if waypoint.status == "done" %}<button type="submit" name="status" value="to do">Mark as not done</button>{% else %}<button type="submit" name="status" value="done">Mark as done</button>{% endif %}
+        </form>
+      </div>
+    {% endif %}
+  </article>
   {% if waypoint.links.all %}
-    <h2>Links</h2>
-    <ul>
-      {% for link in waypoint.links.all %}
-        <li><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url }}</a></li>
-      {% endfor %}
-    </ul>
+    <article class="card patterns-section">
+      <header class="card__heading"><h2>Links</h2></header>
+      <ul>{% for link in waypoint.links.all %}<li><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.url }}</a></li>{% endfor %}</ul>
+    </article>
   {% endif %}
   {% if can_change %}
-    {% if waypoint.archived %}
-      <form method="post" action="{% url 'waypoint_bring_back' waypoint.pk %}">
-        {% csrf_token %}
-        <button class="button--primary" type="submit">Bring back</button>
-      </form>
-    {% else %}
-      <p>
-        <a class="button button--primary" href="{% url 'waypoint_edit' waypoint.pk %}">Edit</a>
-        <a class="button" href="{% url 'waypoint_archive' waypoint.pk %}">Archive</a>
-      </p>
-    {% endif %}
+    <div class="patterns-section">
+      {% if waypoint.archived %}
+        <form method="post" action="{% url 'waypoint_bring_back' waypoint.pk %}">{% csrf_token %}<button type="submit">Bring back</button></form>
+      {% else %}
+        <form method="get" action="{% url 'waypoint_archive' waypoint.pk %}"><button type="submit">Archive</button></form>
+      {% endif %}
+    </div>
   {% endif %}
 {% endblock %}

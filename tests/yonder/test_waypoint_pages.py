@@ -144,7 +144,10 @@ def test_waypoint_detail_shows_description_links_location_and_actions(client, ow
     assert "Activity target" in page
     assert ">3</dd>" in page
     assert f'href="/waypoints/{waypoint.pk}/edit/">Edit</a>' in page
-    assert f'href="/waypoints/{waypoint.pk}/archive/">Archive</a>' in page
+    assert (
+        f'action="/waypoints/{waypoint.pk}/archive/"><button type="submit">Archive</button>'
+        in page
+    )
     assert 'href="/waypoints/" aria-current="page">Waypoints</a>' in page
 
 
@@ -155,7 +158,7 @@ def test_waypoint_detail_without_location_says_no_location(client, owner):
     response = client.get(f"/waypoints/{waypoint.pk}/")
 
     assert response.status_code == 200
-    assert b"<dd>No location</dd>" in response.content
+    assert b"<dd><small>No location</small></dd>" in response.content
 
 
 def test_manual_status_page_list_map_and_archive(client, owner):
@@ -168,7 +171,7 @@ def test_manual_status_page_list_map_and_archive(client, owner):
     assert client.post(mark_url, {"status": "invalid"}).status_code == 400
     assert client.post(mark_url, {"status": "done"}).url == url
     page = client.get(url).content.decode()
-    assert "0 / 1 · Done" in page
+    assert "0 of 1 done" in page and ">Done</span>" in page
     assert "Marked done by hand · " in page and "Mark as not done" in page
     assert "Done" in client.get("/waypoints/").content.decode()
     assert client.get("/map/data/").json()[0]["status"] == "done"
@@ -181,10 +184,11 @@ def test_manual_status_page_list_map_and_archive(client, owner):
     assert waypoint.status == "done" and waypoint.manual_done_at is not None
     create_activity(owner, title="Visit", start_date="2026-01-01", waypoints=[waypoint])
     page = client.get(url).content.decode()
-    assert "1 / 1 · Done" in page and "by hand" not in page
+    assert "1 of 1 done" in page and ">Done</span>" in page and "by hand" not in page
     assert client.post(mark_url, {"status": "to do"}).url == url
     page = client.get(url).content.decode()
-    assert "1 / 1 · To do" in page and "Marked not done by hand · " in page
+    assert "1 of 1 done" in page and ">To do</span>" in page
+    assert "Marked not done by hand · " in page
     assert "Mark as done" in page
     assert "To do" in client.get("/waypoints/").content.decode()
     assert client.get("/map/data/").json()[0]["status"] == "to do"

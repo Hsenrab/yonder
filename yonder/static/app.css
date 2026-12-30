@@ -2,3 +2,20 @@
   --accent: #2c7a4b;
 
 }
+
+.detail-pairs {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.detail-pairs dt { color: var(--muted); }
+.detail-pairs dd { margin: 0; }
+
+@media (min-width: 600px) {
+  .detail-pairs > div {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
