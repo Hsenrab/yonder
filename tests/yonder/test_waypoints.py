@@ -239,8 +239,13 @@ def test_link_migration_preserves_order_in_both_directions():
 
         executor = MigrationExecutor(connection)
         executor.migrate([after])
+        migrated_waypoint = executor.loader.project_state([after]).apps.get_model(
+            "yonder", "Waypoint"
+        )
         assert (
-            list(Waypoint.objects.get(pk=pk).links.values_list("url", flat=True))
+            list(
+                migrated_waypoint.objects.get(pk=pk).links.values_list("url", flat=True)
+            )
             == urls
         )
 
@@ -251,4 +256,5 @@ def test_link_migration_preserves_order_in_both_directions():
         )
         assert old_waypoint.objects.get(pk=pk).links == urls
     finally:
-        MigrationExecutor(connection).migrate([after])
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
