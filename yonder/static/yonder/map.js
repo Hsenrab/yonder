@@ -51,21 +51,26 @@ if (container) {
   fit();
 
   map.on("load", () => {
-    for (const status of ["done", "to do"]) {
+    for (const status of ["done", "to do", "activity"]) {
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 40;
       const context = canvas.getContext("2d");
-      context.fillStyle = status === "done" ? "#2c7a4b" : "#ffffff";
+      context.fillStyle = status === "to do" ? "#ffffff" : "#2c7a4b";
       context.strokeStyle = "#2c7a4b";
       context.lineWidth = 3;
       context.beginPath();
       if (status === "done") {
         context.arc(20, 20, 14, 0, Math.PI * 2);
-      } else {
+      } else if (status === "to do") {
         context.moveTo(20, 4);
         context.lineTo(36, 20);
         context.lineTo(20, 36);
         context.lineTo(4, 20);
+        context.closePath();
+      } else {
+        context.moveTo(20, 3);
+        context.lineTo(37, 34);
+        context.lineTo(3, 34);
         context.closePath();
       }
       context.fill();
@@ -108,7 +113,7 @@ if (container) {
       type: "symbol",
       source: "waypoints",
       filter: ["!", ["has", "point_count"]],
-      layout: {"icon-image": ["get", "status"], "icon-allow-overlap": true},
+      layout: {"icon-image": ["case", ["==", ["get", "type"], "activity"], "activity", ["get", "status"]], "icon-allow-overlap": true},
     });
     map.on("click", "clusters", async event => {
       moved = true;
@@ -123,8 +128,18 @@ if (container) {
       title.textContent = feature.properties.title;
       const link = document.createElement("a");
       link.href = feature.properties.url;
-      link.textContent = "View Waypoint";
-      content.append(title, document.createElement("br"), link);
+      const isActivity = feature.properties.type === "activity";
+      link.textContent = isActivity ? "View Activity" : "View Waypoint";
+      content.append(title, document.createElement("br"));
+      if (isActivity) {
+        const date = document.createElement("span");
+        date.textContent = feature.properties.start_date;
+        if (feature.properties.end_date && feature.properties.end_date !== feature.properties.start_date) {
+          date.textContent += ` – ${feature.properties.end_date}`;
+        }
+        content.append(date, document.createElement("br"));
+      }
+      content.append(link);
       new Popup().setLngLat(event.lngLat).setDOMContent(content).addTo(map);
     });
     for (const layer of ["clusters", "waypoint"]) {

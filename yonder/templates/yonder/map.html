@@ -3,16 +3,16 @@
 {% block title %}Map{% endblock %}
 {% block content %}
   {% include "shared/patterns/page_header.html" with title="Map" only %}
-  <p>Explore your Waypoints on the map or in the list below.</p>
+  <p>Explore your Waypoints and Activities on the map or in the list below.</p>
   <search>
     <form class="filter-bar" action="{% url 'map' %}" method="get" autocomplete="off">
       <label for="map-type">Type</label>
       <select id="map-type" name="type">
         <option value="">All types</option>
         <option value="waypoint"{% if record_type == "waypoint" %} selected{% endif %}>Waypoints</option>
-        <option value="activity"{% if record_type == "activity" %} selected{% endif %}>Activities (coming later)</option>
+        <option value="activity"{% if record_type == "activity" %} selected{% endif %}>Activities</option>
       </select>
-      <label for="map-status">Status</label>
+      <label for="map-status">Waypoint status</label>
       <select id="map-status" name="status">
         <option value="">All statuses</option>
         <option value="to do"{% if status == "to do" %} selected{% endif %}>To do</option>
@@ -23,21 +23,45 @@
     </form>
   </search>
   <p id="map-message" role="status" hidden>The map could not load fully. Please try again later.</p>
-  <div id="map" class="waypoint-map" aria-label="Map of Waypoints"></div>
+  <div id="map" class="waypoint-map" aria-label="Map of Waypoints and Activities"></div>
   {{ waypoints|json_script:"map-data" }}
-  <h2>Waypoints on the map</h2>
-  <p>{{ located|length }} / {{ total }} Waypoints</p>
+  <h2>On the map</h2>
+  <p>{{ located_count }} / {{ total }} {% if record_type == "waypoint" %}Waypoints{% elif record_type == "activity" %}Activities{% else %}records{% endif %}</p>
   {% if located %}
     {% include "yonder/waypoint_cards.html" with waypoints=located subheading=True only %}
-  {% else %}
-    {% include "shared/patterns/empty.html" with text="No located Waypoints match these filters." only %}
+  {% endif %}
+  {% if located_activities %}
+    {% include "yonder/activities/cards.html" with activities=located_activities|slice:":10" subheading=True only %}
+    {% with remaining=located_activities|slice:"10:" %}
+      {% if remaining %}
+        <details>
+          <summary>Show remaining Activities ({{ remaining|length }})</summary>
+          {% include "yonder/activities/cards.html" with activities=remaining subheading=True only %}
+        </details>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
+  {% if not located and not located_activities %}
+    {% include "shared/patterns/empty.html" with text="No located records match these filters." only %}
   {% endif %}
   <h2>No location yet</h2>
-  <p>{{ unlocated|length }} / {{ total }} Waypoints</p>
+  <p>{{ unlocated_count }} / {{ total }} {% if record_type == "waypoint" %}Waypoints{% elif record_type == "activity" %}Activities{% else %}records{% endif %}</p>
   {% if unlocated %}
     {% include "yonder/waypoint_cards.html" with waypoints=unlocated subheading=True only %}
-  {% else %}
-    {% include "shared/patterns/empty.html" with text="No Waypoints without a location match these filters." only %}
+  {% endif %}
+  {% if unlocated_activities %}
+    {% include "yonder/activities/cards.html" with activities=unlocated_activities|slice:":10" subheading=True only %}
+    {% with remaining=unlocated_activities|slice:"10:" %}
+      {% if remaining %}
+        <details>
+          <summary>Show remaining Activities ({{ remaining|length }})</summary>
+          {% include "yonder/activities/cards.html" with activities=remaining subheading=True only %}
+        </details>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
+  {% if not unlocated and not unlocated_activities %}
+    {% include "shared/patterns/empty.html" with text="No records without a location match these filters." only %}
   {% endif %}
 {% endblock %}
 {% block scripts %}

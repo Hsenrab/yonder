@@ -1,11 +1,27 @@
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 from django.utils import timezone
 
 from shared.actions import action
 from shared.import_export import Proposal
 from shared.records import stamp
 from yonder.models import Activity, Waypoint
+
+
+def activity_map_data(activities):
+    return [
+        {
+            "title": activity.title,
+            "type": "activity",
+            "start_date": activity.start_date.isoformat(),
+            "end_date": activity.end_date.isoformat() if activity.end_date else None,
+            "latitude": float(activity.latitude),
+            "longitude": float(activity.longitude),
+            "url": reverse("activity_detail", args=[activity.pk]),
+        }
+        for activity in activities
+    ]
 
 
 @action(kind="read", level="view")

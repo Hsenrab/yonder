@@ -3,10 +3,10 @@
     {% for activity in activities %}
       <article class="card">
         <header class="card__heading">
-          <h2><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h2>
+          {% if subheading %}<h3><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h3>{% else %}<h2><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h2>{% endif %}
         </header>
         <p>{{ activity.start_date|date:"d M y" }}{% if activity.end_date and activity.end_date != activity.start_date %} – {{ activity.end_date|date:"d M y" }}{% endif %}</p>
-        <p>{{ activity.place_name|default:"No location" }}</p>
+        <p>{% if activity.latitude is not None %}{{ activity.place_name|default:"No place name" }}{% else %}No location{% endif %}</p>
         {% if activity.waypoints.all %}
           <p>Waypoints:
             {% for waypoint in activity.waypoints.all %}<a href="{% url 'waypoint_detail' waypoint.pk %}">{{ waypoint.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
