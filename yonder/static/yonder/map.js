@@ -1,5 +1,10 @@
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, Popup } from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
 
+const stylesheet = document.createElement("link");
+stylesheet.rel = "stylesheet";
+stylesheet.href = new URL("./vendor/maplibre-gl-6.23.1/maplibre-gl.css", import.meta.url);
+document.head.append(stylesheet);
+
 function showPreview() {
   const preview = document.getElementById("place-preview");
   if (!preview || preview.dataset.initialized) return;
@@ -41,11 +46,6 @@ showPreview();
 const container = document.getElementById("map");
 
 if (container) {
-  const stylesheet = document.createElement("link");
-  stylesheet.rel = "stylesheet";
-  stylesheet.href = new URL("./vendor/maplibre-gl-6.23.1/maplibre-gl.css", import.meta.url);
-  document.head.append(stylesheet);
-
   const waypoints = JSON.parse(document.getElementById("map-data").textContent);
   const data = {
     type: "FeatureCollection",
