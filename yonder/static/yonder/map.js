@@ -1,4 +1,42 @@
-import { AttributionControl, LngLatBounds, Map, NavigationControl, Popup } from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
+import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, Popup } from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
+
+function showPreview() {
+  const preview = document.getElementById("place-preview");
+  if (!preview || preview.dataset.initialized) return;
+  preview.dataset.initialized = "true";
+  const coordinates = [Number(preview.dataset.longitude), Number(preview.dataset.latitude)];
+  const map = new Map({
+    container: preview,
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    center: coordinates,
+    zoom: 12,
+    attributionControl: false,
+  });
+  map.addControl(new AttributionControl({
+    compact: false,
+    customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a>',
+  }), "bottom-right");
+  new Marker({color: "#2c7a4b"}).setLngLat(coordinates).addTo(map);
+  map.on("error", () => {
+    const message = document.getElementById("preview-message");
+    if (message) message.hidden = false;
+  });
+  let active = true;
+  const removeMap = () => {
+    if (active) map.remove();
+    active = false;
+  };
+  preview.addEventListener("htmx:beforeCleanupElement", removeMap, {once: true});
+  preview.parentElement.addEventListener("input", event => {
+    if (!["latitude", "longitude"].includes(event.target.name)) return;
+    removeMap();
+    preview.remove();
+    document.getElementById("preview-message")?.remove();
+  });
+}
+
+document.body.addEventListener("htmx:afterSettle", showPreview);
+showPreview();
 
 const container = document.getElementById("map");
 

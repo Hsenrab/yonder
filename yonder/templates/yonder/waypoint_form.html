@@ -1,18 +1,33 @@
 {% extends "shared/base.html" %}
+{% load static %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
   {% include "shared/patterns/page_header.html" with title=title back_url=cancel_url only %}
+  <form id="place-search-form" action="{% url 'waypoint_place_search' %}" method="get" hx-get="{% url 'waypoint_place_search' %}" hx-target="#place-results" hx-sync="#place-search:replace"></form>
   <form method="post">
     {% csrf_token %}
     {% include "shared/patterns/error_summary.html" with form=form only %}
     {% for field in form %}
+      {% if field.name == "place_name" %}
+        <search id="place-search">
+          <label for="place-query">Search for a place</label>
+          <input type="search" id="place-query" name="place_query" maxlength="200" form="place-search-form">
+          <button type="submit" form="place-search-form">Search</button>
+          <div id="place-results" aria-live="polite"></div>
+        </search>
+        {% include "yonder/place_fields.html" with form=form only %}
+      {% elif field.name != "latitude" and field.name != "longitude" %}
       <p>
         {{ field.label_tag }}
         {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<span>{{ error }}</span> {% endfor %}</span>{% endif %}
         {{ field }}
       </p>
+      {% endif %}
     {% endfor %}
     <button class="button--primary" type="submit">Save Waypoint</button>
     <a class="button" href="{{ cancel_url }}">Cancel</a>
   </form>
+{% endblock %}
+{% block scripts %}
+  <script type="module" src="{% static 'yonder/map.js' %}"></script>
 {% endblock %}

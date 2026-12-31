@@ -27,6 +27,14 @@ urlpatterns = [
     path("waypoints/", views.waypoints, name="waypoints"),
     path("waypoints/add/", views.waypoint_form, name="waypoint_add"),
     path(
+        "waypoints/place-search/",
+        views.waypoint_place_search,
+        name="waypoint_place_search",
+    ),
+    path(
+        "waypoints/place-pick/", views.waypoint_place_pick, name="waypoint_place_pick"
+    ),
+    path(
         "waypoints/<int:waypoint_id>/archive/",
         views.waypoint_archive,
         name="waypoint_archive",

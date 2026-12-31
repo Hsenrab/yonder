@@ -1,0 +1,22 @@
+{% if message %}
+  <p>{{ message }}</p>
+{% elif places %}
+  <ul>
+    {% for place in places %}
+      <li>
+        <input type="hidden" name="selected_place_name" value="{{ place.name }}">
+        <input type="hidden" name="selected_latitude" value="{{ place.latitude }}">
+        <input type="hidden" name="selected_longitude" value="{{ place.longitude }}">
+        <button type="button" hx-get="{% url 'waypoint_place_pick' %}" hx-include="closest li" hx-target="#place-fields" hx-swap="outerHTML" hx-sync="#place-search:replace">{{ place.name }}</button>
+      </li>
+    {% endfor %}
+  </ul>
+  <p>Search results provided by Microsoft Azure Maps.</p>
+{% elif query %}
+  <p>No places found for ‘{{ query }}’. Check the spelling or type the coordinates.</p>
+{% else %}
+  <p>Enter a place name to search.</p>
+{% endif %}
+{% if clear_location %}
+  {% include "yonder/place_fields.html" with form=form clear_location=True only %}
+{% endif %}
