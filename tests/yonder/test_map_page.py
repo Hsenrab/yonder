@@ -50,6 +50,24 @@ def test_map_page_requires_sign_in_and_get(client):
     assert client.get(reverse("map")).context["waypoints"] == []
 
 
+def test_reset_map_clears_filters_without_javascript(client):
+    owner = Person.objects.get(email="owner@example.invalid")
+    create_waypoint(owner, title="A waypoint", latitude=51, longitude=-1)
+    create_activity(owner, title="An activity", start_date="2026-01-01")
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+
+    response = client.get(
+        reverse("map"), {"type": "waypoint", "status": "done", "reset": "1"}
+    )
+    assert response.context["record_type"] == response.context["status"] == ""
+    assert [item.title for item in response.context["located"]] == ["A waypoint"]
+    assert [item.title for item in response.context["unlocated_activities"]] == [
+        "An activity"
+    ]
+    assert b'name="reset" value="1">Reset map</button>' in response.content
+    assert b"?type=&amp;status=" in response.content
+
+
 def test_map_filters_keep_cards_and_markers_in_sync_for_every_person(client):
     owner = Person.objects.get(email="owner@example.invalid")
     located_done = create_waypoint(owner, title="Located done", latitude=0, longitude=0)

@@ -41,6 +41,8 @@ from yonder.forms import ActivityForm, WaypointForm
 
 
 def _map_filters(request):
+    if request.GET.get("reset") == "1":
+        return "", ""
     record_type = request.GET.get("type", "")
     status = request.GET.get("status", "")
     if record_type not in ("waypoint", "activity"):

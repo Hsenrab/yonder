@@ -1,8 +1,52 @@
-import { AttributionControl, LngLatBounds, Map, NavigationControl, Popup } from "./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs";
-
 const container = document.getElementById("map");
 
 if (container) {
+  const viewKey = "yonder-map-view";
+  const filtersKey = "yonder-map-filters";
+  const type = document.getElementById("map-type");
+  const status = document.getElementById("map-status");
+  const url = new URL(location.href);
+  let restoring = false;
+  const read = key => {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  };
+  const write = (key, value) => {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage is optional. */ }
+  };
+
+  if (url.searchParams.get("reset") === "1") {
+    try {
+      localStorage.removeItem(viewKey);
+      localStorage.removeItem(filtersKey);
+    } catch { /* Storage is optional. */ }
+    url.searchParams.delete("reset");
+    url.searchParams.set("type", "");
+    url.searchParams.set("status", "");
+    history.replaceState(null, "", url);
+  } else if (url.searchParams.has("type") || url.searchParams.has("status")) {
+    write(filtersKey, {type: type.value, status: status.value});
+  } else {
+    const filters = read(filtersKey);
+    if (filters && [type, status].every(select =>
+      [...select.options].some(option => option.value === filters[select.name])
+    ) && (filters.type || filters.status)) {
+      url.searchParams.set("type", filters.type);
+      url.searchParams.set("status", filters.status);
+      restoring = true;
+      location.replace(url);
+    }
+  }
+
+  if (!restoring) {
+    showMap(container, viewKey, read, write).catch(() => {
+      document.getElementById("map-message").hidden = false;
+    });
+  }
+}
+
+async function showMap(container, viewKey, read, write) {
+  const { AttributionControl, LngLatBounds, Map, NavigationControl, Popup } =
+    await import("./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs");
   const stylesheet = document.createElement("link");
   stylesheet.rel = "stylesheet";
   stylesheet.href = new URL("./vendor/maplibre-gl-6.23.1/maplibre-gl.css", import.meta.url);
@@ -21,11 +65,16 @@ if (container) {
     (box, point) => box.extend([point.longitude, point.latitude]),
     new LngLatBounds(),
   );
+  const saved = read(viewKey);
+  const validView = saved && Array.isArray(saved.center) && saved.center.length === 2 &&
+    saved.center.every(Number.isFinite) && Math.abs(saved.center[0]) <= 180 &&
+    Math.abs(saved.center[1]) <= 85.051129 && Number.isFinite(saved.zoom) &&
+    saved.zoom >= 0 && saved.zoom <= 22;
   const map = new Map({
     container,
     style: "https://tiles.openfreemap.org/styles/liberty",
-    center: [-3, 54.5],
-    zoom: 4.5,
+    center: validView ? saved.center : [-3, 54.5],
+    zoom: validView ? saved.zoom : 4.5,
     attributionControl: false,
   });
   map.addControl(new AttributionControl({
@@ -37,7 +86,7 @@ if (container) {
     document.getElementById("map-message").hidden = false;
   });
 
-  let moved = false;
+  let moved = Boolean(validView);
   const fit = () => {
     if (waypoints.length) map.fitBounds(bounds, {padding: 48, maxZoom: 12, duration: 0});
   };
@@ -48,7 +97,13 @@ if (container) {
     map.resize();
     if (!moved) fit();
   }).observe(container);
-  fit();
+  if (!moved) fit();
+  map.on("moveend", () => {
+    if (moved) {
+      const center = map.getCenter().wrap();
+      write(viewKey, {center: [center.lng, center.lat], zoom: map.getZoom()});
+    }
+  });
 
   map.on("load", () => {
     for (const status of ["done", "to do", "activity"]) {
