@@ -2,7 +2,6 @@
 {% load shared_ui %}
 {% block title %}{{ waypoint.title }}{% endblock %}
 {% block content %}
-  {% url 'waypoints' as back_url %}
   {% url 'waypoint_edit' waypoint.pk as edit_url %}
   {% if can_change and not waypoint.archived %}{% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url action_url=edit_url action_text="Edit" only %}{% else %}{% include "shared/patterns/page_header.html" with title=waypoint.title back_url=back_url only %}{% endif %}
   {% if waypoint.archived %}<p>{% include "shared/patterns/tag.html" with text="Archived" only %}</p>{% endif %}

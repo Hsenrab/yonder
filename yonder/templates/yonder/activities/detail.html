@@ -2,7 +2,6 @@
 {% load shared_ui %}
 {% block title %}{{ activity.title }}{% endblock %}
 {% block content %}
-  {% url 'activities' as back_url %}
   {% url 'activity_edit' activity.pk as edit_url %}
   {% if can_change %}{% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url action_url=edit_url action_text="Edit" only %}{% else %}{% include "shared/patterns/page_header.html" with title=activity.title back_url=back_url only %}{% endif %}
   <p>{{ activity.notes|default:"No notes."|linebreaksbr }}</p>

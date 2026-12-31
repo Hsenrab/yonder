@@ -6,6 +6,8 @@
   <p>Explore your Waypoints and Activities on the map or in the list below.</p>
   <search>
     <form class="filter-bar" action="{% url 'map' %}" method="get" autocomplete="off">
+      <label for="map-search">Search Waypoints and Activities</label>
+      <input id="map-search" type="search" name="q" value="{{ query }}" autocorrect="off" autocapitalize="none" spellcheck="false">
       <label for="map-type">Type</label>
       <select id="map-type" name="type">
         <option value="">All types</option>
@@ -18,11 +20,15 @@
         <option value="to do"{% if status == "to do" %} selected{% endif %}>To do</option>
         <option value="done"{% if status == "done" %} selected{% endif %}>Done</option>
       </select>
-      <button type="submit">Apply filters</button>
-      <a href="{% url 'map' %}?type=&amp;status=">Clear filters</a>
+      <button type="submit">Search and filter</button>
+      <a href="{% url 'map' %}?type=&amp;status=&amp;q=">Clear filters</a>
       <button class="button" type="submit" name="reset" value="1">Reset map</button>
     </form>
   </search>
+  {% if query %}<p>{{ total }} / {{ search_total }} records</p>{% endif %}
+  {% if query and not total %}
+    {% include "shared/patterns/empty.html" with text="No records match your search." link_url=clear_search_url link_text="Clear search" only %}
+  {% endif %}
   <p id="map-message" role="status" hidden>The map could not load fully. Please try again later.</p>
   <div id="map" class="waypoint-map" aria-label="Map of Waypoints and Activities"></div>
   {{ waypoints|json_script:"map-data" }}

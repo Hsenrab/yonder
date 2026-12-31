@@ -43,12 +43,16 @@ def waypoint_map_data(waypoints):
 
 
 @action(kind="read", level="view")
-def map_waypoints(person, record_type="", status=""):
+def map_waypoints(person, record_type="", status="", query=""):
     waypoints = (
         Waypoint.objects.filter(archived=False)
         .annotate(activity_count=Count("activities"))
         .order_by("title", "id")
     )
+    if query:
+        waypoints = waypoints.filter(
+            Q(title__icontains=query) | Q(description__icontains=query)
+        )
     return [
         waypoint
         for waypoint in waypoints

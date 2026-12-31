@@ -3,7 +3,7 @@
     {% for waypoint in waypoints %}
       <article class="card">
         <header class="card__heading">
-          {% if subheading %}<h3><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}">{{ waypoint.title }}</a></h3>{% else %}<h2><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}">{{ waypoint.title }}</a></h2>{% endif %}
+          {% if subheading %}<h3><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}?from=map">{{ waypoint.title }}</a></h3>{% else %}<h2><a href="{% url 'waypoint_detail' waypoint_id=waypoint.pk %}">{{ waypoint.title }}</a></h2>{% endif %}
         </header>
         {% if waypoint.archived %}<p>{% include "shared/patterns/tag.html" with text="Archived" only %}</p>{% endif %}
         {% if not waypoint.archived %}<p>{{ waypoint.status|capfirst }}</p>{% endif %}
