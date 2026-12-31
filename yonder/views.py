@@ -1,3 +1,4 @@
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from django.conf import settings
@@ -68,6 +69,14 @@ def _map_data(waypoints, activities):
 @require_http_methods(["GET"])
 def map_page(request):
     record_type, status = _map_filters(request)
+    if request.GET.get("reset") == "1":
+        request.session.pop("map_filters", None)
+    elif "type" in request.GET or "status" in request.GET:
+        request.session["map_filters"] = {"type": record_type, "status": status}
+    else:
+        remembered = request.session.get("map_filters", {})
+        if any(remembered.values()):
+            return redirect(f"{reverse('map')}?{urlencode(remembered)}")
     items, activities = _map_items(request.person, record_type, status)
     located = [waypoint for waypoint in items if waypoint.latitude is not None]
     unlocated = [waypoint for waypoint in items if waypoint.latitude is None]

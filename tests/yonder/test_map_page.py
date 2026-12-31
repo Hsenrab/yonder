@@ -68,6 +68,23 @@ def test_reset_map_clears_filters_without_javascript(client):
     assert b"?type=&amp;status=" in response.content
 
 
+def test_map_remembers_filters_without_javascript(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    remembered = f"{reverse('map')}?type=waypoint&status=to+do"
+
+    client.get(reverse("map"), {"type": "waypoint", "status": "to do"})
+    assert client.get(reverse("map")).url == remembered
+
+    response = client.get(reverse("map"), {"type": "activity"})
+    assert response.context["record_type"] == "activity"
+    assert client.get(reverse("map")).url == f"{reverse('map')}?type=activity&status="
+
+    for clear in ({"type": "", "status": ""}, {"reset": "1"}):
+        client.get(reverse("map"), {"status": "done"})
+        client.get(reverse("map"), clear)
+        assert client.get(reverse("map")).status_code == 200
+
+
 def test_map_filters_keep_cards_and_markers_in_sync_for_every_person(client):
     owner = Person.objects.get(email="owner@example.invalid")
     located_done = create_waypoint(owner, title="Located done", latitude=0, longitude=0)
