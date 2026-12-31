@@ -19,7 +19,8 @@
         <option value="done"{% if status == "done" %} selected{% endif %}>Done</option>
       </select>
       <button type="submit">Apply filters</button>
-      <a href="{% url 'map' %}">Clear filters</a>
+      <a href="{% url 'map' %}?type=&amp;status=">Clear filters</a>
+      <button class="button" type="submit" name="reset" value="1">Reset map</button>
     </form>
   </search>
   <p id="map-message" role="status" hidden>The map could not load fully. Please try again later.</p>
