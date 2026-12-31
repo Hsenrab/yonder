@@ -1,4 +1,5 @@
 from decimal import Decimal
+from html import unescape
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -232,3 +233,84 @@ def test_coordinate_errors_match_create_action(owner, latitude, longitude, field
             longitude=Decimal(longitude) if longitude else None,
         )
     assert form.errors[field][0] == error.value.message_dict[field][0]
+
+
+def test_place_search_and_pick_fill_fields_without_saving(client):
+    sign_in(client)
+    page = client.get("/waypoints/add/").content.decode()
+    assert 'hx-get="/waypoints/place-search/"' in page
+    assert 'hx-trigger="keyup' not in page
+    response = client.get("/waypoints/place-search/", {"place_query": "Made-up"})
+    assert response.status_code == 200
+    assert response.content.count(b'hx-get="/waypoints/place-pick/"') == 3
+    assert b"Microsoft Azure Maps" in response.content
+
+    response = client.get(
+        "/waypoints/place-pick/",
+        {
+            "selected_place_name": "Made-up Garden, Exampleton, UK",
+            "selected_latitude": "51.5",
+            "selected_longitude": "-2.5",
+        },
+    )
+    page = response.content.decode()
+    assert 'value="Made-up Garden, Exampleton, UK"' in page
+    assert 'value="51.5"' in page
+    assert 'value="-2.5"' in page
+    assert 'id="place-preview"' in page
+    assert not Waypoint.objects.exists()
+    response = client.post(
+        "/waypoints/add/",
+        {
+            "title": "Visit a garden",
+            "activity_target": "1",
+            "place_name": "Made-up Garden, Exampleton, UK",
+            "latitude": "51.5",
+            "longitude": "-2.5",
+        },
+    )
+    assert response.status_code == 302
+    assert Waypoint.objects.get().longitude == Decimal("-2.5")
+
+
+def test_place_search_no_results_clears_location_and_escapes_query(client):
+    sign_in(client)
+    response = client.get("/waypoints/place-search/", {"place_query": "<Bth>"})
+    page = response.content.decode()
+    assert "No places found for ‘&lt;Bth&gt;’" in page
+    assert 'id="place-fields" hx-swap-oob="true"' in page
+    assert 'id="place-preview"' not in page
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Place search is resting until 1 Feb. You can still type the coordinates.",
+        "Search isn't working right now. You can still type the coordinates.",
+    ],
+)
+def test_place_search_unavailable_keeps_manual_fields(client, monkeypatch, message):
+    sign_in(client)
+    monkeypatch.setattr(
+        "yonder.views.search_places", lambda person, query: ([], message)
+    )
+    response = client.get("/waypoints/place-search/", {"place_query": "Bath"})
+    assert message in unescape(response.content.decode())
+    assert b'hx-swap-oob="true"' not in response.content
+
+
+def test_place_search_access_and_invalid_pick(client):
+    sign_in(client)
+    for latitude in ("91", "wrong", ""):
+        response = client.get(
+            "/waypoints/place-pick/",
+            {
+                "selected_place_name": "Example",
+                "selected_latitude": latitude,
+                "selected_longitude": "0",
+            },
+        )
+        assert response.status_code == 400
+    sign_in(client, "viewer@example.invalid")
+    for url in ("/waypoints/place-search/", "/waypoints/place-pick/"):
+        assert client.get(url).status_code == 403

@@ -25,6 +25,7 @@ from yonder.actions.activities import (
     list_activities,
     propose_delete_activity,
 )
+from yonder.actions.places import search_places
 from yonder.actions.waypoints import (
     StaleConfirmation,
     archive_waypoint,
@@ -427,6 +428,53 @@ def waypoint_mark(request, waypoint_id):
     except ValidationError:
         raise Http404 from None
     return redirect("waypoint_detail", waypoint_id=waypoint.pk)
+
+
+@require_person
+@require_http_methods(["GET"])
+def waypoint_place_search(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    query = request.GET.get("place_query", "").strip()[:200]
+    places, message = search_places(request.person, query)
+    return render(
+        request,
+        "yonder/place_results.html",
+        {
+            "places": places[:5],
+            "query": query,
+            "message": message,
+            "clear_location": bool(query and not places and not message),
+            "form": WaypointForm(),
+        },
+    )
+
+
+@require_person
+@require_http_methods(["GET"])
+def waypoint_place_pick(request):
+    if request.person.level != Person.Level.OWNER:
+        return no_access(request)
+    fields = ("place_name", "latitude", "longitude")
+    form = WaypointForm(
+        {
+            "title": "Place preview",
+            "activity_target": 1,
+            **{field: request.GET.get(f"selected_{field}") for field in fields},
+        }
+    )
+    if (
+        not form.is_valid()
+        or not form.cleaned_data["place_name"]
+        or any(form.cleaned_data[field] is None for field in ("latitude", "longitude"))
+    ):
+        return HttpResponseBadRequest("Choose a place with valid coordinates.")
+    values = {field: form.cleaned_data[field] for field in fields}
+    return render(
+        request,
+        "yonder/place_fields.html",
+        {"form": WaypointForm(initial=values), "preview": values},
+    )
 
 
 @require_person

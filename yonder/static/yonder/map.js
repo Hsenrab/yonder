@@ -1,3 +1,69 @@
+let mapLibre;
+function loadMapLibre() {
+  if (!mapLibre) {
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = new URL("./vendor/maplibre-gl-6.23.1/maplibre-gl.css", import.meta.url);
+    const stylesheetLoaded = new Promise(resolve => {
+      stylesheet.addEventListener("load", resolve, {once: true});
+      stylesheet.addEventListener("error", resolve, {once: true});
+    });
+    document.head.append(stylesheet);
+    mapLibre = Promise.all([
+      import("./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs"),
+      stylesheetLoaded,
+    ]).then(([module]) => module);
+  }
+  return mapLibre;
+}
+
+async function showPreview() {
+  const preview = document.getElementById("place-preview");
+  if (!preview || preview.dataset.initialized) return;
+  preview.dataset.initialized = "true";
+  let maplibre;
+  try {
+    maplibre = await loadMapLibre();
+  } catch {
+    document.getElementById("preview-message").hidden = false;
+    return;
+  }
+  const {AttributionControl, Map, Marker} = maplibre;
+  if (!preview.isConnected) return;
+  const coordinates = [Number(preview.dataset.longitude), Number(preview.dataset.latitude)];
+  const map = new Map({
+    container: preview,
+    style: "https://tiles.openfreemap.org/styles/liberty",
+    center: coordinates,
+    zoom: 12,
+    attributionControl: false,
+  });
+  map.addControl(new AttributionControl({
+    compact: false,
+    customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a>',
+  }), "bottom-right");
+  new Marker({color: "#2c7a4b"}).setLngLat(coordinates).addTo(map);
+  map.on("error", () => {
+    const message = document.getElementById("preview-message");
+    if (message) message.hidden = false;
+  });
+  let active = true;
+  const removeMap = () => {
+    if (active) map.remove();
+    active = false;
+  };
+  preview.addEventListener("htmx:beforeCleanupElement", removeMap, {once: true});
+  preview.parentElement.addEventListener("input", event => {
+    if (!["latitude", "longitude"].includes(event.target.name)) return;
+    removeMap();
+    preview.remove();
+    document.getElementById("preview-message")?.remove();
+  });
+}
+
+document.body.addEventListener("htmx:afterSettle", showPreview);
+showPreview();
+
 const container = document.getElementById("map");
 
 if (container) {
@@ -46,12 +112,7 @@ if (container) {
 
 async function showMap(container, viewKey, read, write) {
   const { AttributionControl, LngLatBounds, Map, NavigationControl, Popup } =
-    await import("./vendor/maplibre-gl-6.23.1/maplibre-gl.mjs");
-  const stylesheet = document.createElement("link");
-  stylesheet.rel = "stylesheet";
-  stylesheet.href = new URL("./vendor/maplibre-gl-6.23.1/maplibre-gl.css", import.meta.url);
-  document.head.append(stylesheet);
-
+    await loadMapLibre();
   const waypoints = JSON.parse(document.getElementById("map-data").textContent);
   const data = {
     type: "FeatureCollection",

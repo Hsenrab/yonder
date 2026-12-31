@@ -1,0 +1,15 @@
+<div id="place-fields"{% if clear_location %} hx-swap-oob="true"{% endif %}>
+  {% for field in form %}
+    {% if field.name == "place_name" or field.name == "latitude" or field.name == "longitude" %}
+      <p>
+        {{ field.label_tag }}
+        {% if field.errors %}<span class="field-error" id="{{ field.auto_id }}_error">{% for error in field.errors %}<span>{{ error }}</span> {% endfor %}</span>{% endif %}
+        {{ field }}
+      </p>
+    {% endif %}
+  {% endfor %}
+  {% if preview %}
+    <p id="preview-message" role="status" hidden>The preview map could not load. You can still save the Waypoint.</p>
+    <div id="place-preview" class="place-preview" aria-label="Preview map of {{ preview.place_name }}" data-latitude="{{ preview.latitude }}" data-longitude="{{ preview.longitude }}"></div>
+  {% endif %}
+</div>
