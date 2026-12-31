@@ -3,7 +3,7 @@
     {% for activity in activities %}
       <article class="card">
         <header class="card__heading">
-          {% if subheading %}<h3><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h3>{% else %}<h2><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h2>{% endif %}
+          {% if subheading %}<h3><a href="{% url 'activity_detail' activity.pk %}?from=map">{{ activity.title }}</a></h3>{% else %}<h2><a href="{% url 'activity_detail' activity.pk %}">{{ activity.title }}</a></h2>{% endif %}
         </header>
         <p>{{ activity.start_date|date:"d M y" }}{% if activity.end_date and activity.end_date != activity.start_date %} – {{ activity.end_date|date:"d M y" }}{% endif %}</p>
         <p>{% if activity.latitude is not None %}{{ activity.place_name|default:"No place name" }}{% else %}No location{% endif %}</p>

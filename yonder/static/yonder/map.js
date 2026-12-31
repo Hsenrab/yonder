@@ -5,6 +5,7 @@ if (container) {
   const filtersKey = "yonder-map-filters";
   const type = document.getElementById("map-type");
   const status = document.getElementById("map-status");
+  const search = document.getElementById("map-search");
   const url = new URL(location.href);
   let restoring = false;
   const read = key => {
@@ -20,18 +21,21 @@ if (container) {
       localStorage.removeItem(filtersKey);
     } catch { /* Storage is optional. */ }
     url.searchParams.delete("reset");
+    url.searchParams.delete("q");
+    url.searchParams.delete("popup");
     url.searchParams.set("type", "");
     url.searchParams.set("status", "");
     history.replaceState(null, "", url);
-  } else if (url.searchParams.has("type") || url.searchParams.has("status")) {
-    write(filtersKey, {type: type.value, status: status.value});
+  } else if (url.searchParams.has("type") || url.searchParams.has("status") || url.searchParams.has("q")) {
+    write(filtersKey, {type: type.value, status: status.value, q: search.value});
   } else {
     const filters = read(filtersKey);
     if (filters && [type, status].every(select =>
       [...select.options].some(option => option.value === filters[select.name])
-    ) && (filters.type || filters.status)) {
+    ) && (filters.type || filters.status || filters.q)) {
       url.searchParams.set("type", filters.type);
       url.searchParams.set("status", filters.status);
+      if (filters.q) url.searchParams.set("q", filters.q);
       restoring = true;
       location.replace(url);
     }
@@ -176,13 +180,22 @@ async function showMap(container, viewKey, read, write) {
       const zoom = await map.getSource("waypoints").getClusterExpansionZoom(feature.properties.cluster_id);
       map.easeTo({center: feature.geometry.coordinates, zoom});
     });
-    map.on("click", "waypoint", event => {
-      const feature = event.features[0];
+    let popup;
+    const showPopup = (feature, coordinates) => {
+      if (popup) popup.remove();
       const content = document.createElement("div");
       const title = document.createElement("strong");
       title.textContent = feature.properties.title;
       const link = document.createElement("a");
-      link.href = feature.properties.url;
+      const mapUrl = new URL(location.href);
+      mapUrl.searchParams.set("popup", feature.properties.url);
+      const detailUrl = new URL(feature.properties.url, location.origin);
+      detailUrl.searchParams.set("from", "map");
+      detailUrl.searchParams.set("return", mapUrl.pathname + mapUrl.search);
+      link.href = detailUrl;
+      link.addEventListener("click", () => {
+        history.replaceState(history.state, "", mapUrl);
+      });
       const isActivity = feature.properties.type === "activity";
       link.textContent = isActivity ? "View Activity" : "View Waypoint";
       content.append(title, document.createElement("br"));
@@ -195,8 +208,21 @@ async function showMap(container, viewKey, read, write) {
         content.append(date, document.createElement("br"));
       }
       content.append(link);
-      new Popup().setLngLat(event.lngLat).setDOMContent(content).addTo(map);
+      popup = new Popup().setLngLat(coordinates).setDOMContent(content).addTo(map);
+      popup.on("close", () => {
+        const current = new URL(location.href);
+        if (current.searchParams.get("popup") === feature.properties.url) {
+          current.searchParams.delete("popup");
+          history.replaceState(history.state, "", current);
+        }
+      });
+    };
+    map.on("click", "waypoint", event => {
+      showPopup(event.features[0], event.lngLat);
     });
+    const selected = new URL(location.href).searchParams.get("popup");
+    const feature = data.features.find(item => item.properties.url === selected);
+    if (feature) showPopup(feature, feature.geometry.coordinates);
     for (const layer of ["clusters", "waypoint"]) {
       map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });

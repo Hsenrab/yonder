@@ -1,4 +1,4 @@
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from uuid import uuid4
 
 from django.conf import settings
@@ -43,19 +43,19 @@ from yonder.forms import ActivityForm, WaypointForm
 
 def _map_filters(request):
     if request.GET.get("reset") == "1":
-        return "", ""
+        return "", "", ""
     record_type = request.GET.get("type", "")
     status = request.GET.get("status", "")
     if record_type not in ("waypoint", "activity"):
         record_type = ""
     if status not in ("to do", "done"):
         status = ""
-    return record_type, status
+    return record_type, status, request.GET.get("q", "").strip()
 
 
-def _map_items(person, record_type, status):
-    waypoints = map_waypoints(person, record_type, status)
-    activities = list_activities(person) if record_type != "waypoint" else []
+def _map_items(person, record_type, status, query=""):
+    waypoints = map_waypoints(person, record_type, status, query)
+    activities = list_activities(person, query) if record_type != "waypoint" else []
     return waypoints, activities
 
 
@@ -68,16 +68,26 @@ def _map_data(waypoints, activities):
 @require_person
 @require_http_methods(["GET"])
 def map_page(request):
-    record_type, status = _map_filters(request)
+    record_type, status, query = _map_filters(request)
     if request.GET.get("reset") == "1":
         request.session.pop("map_filters", None)
-    elif "type" in request.GET or "status" in request.GET:
-        request.session["map_filters"] = {"type": record_type, "status": status}
+    elif any(key in request.GET for key in ("type", "status", "q")):
+        request.session["map_filters"] = {
+            "type": record_type,
+            "status": status,
+            "q": query,
+        }
     else:
         remembered = request.session.get("map_filters", {})
         if any(remembered.values()):
-            return redirect(f"{reverse('map')}?{urlencode(remembered)}")
-    items, activities = _map_items(request.person, record_type, status)
+            params = {**remembered, **request.GET.dict()}
+            return redirect(f"{reverse('map')}?{urlencode(params)}")
+    items, activities = _map_items(request.person, record_type, status, query)
+    all_items, all_activities = (
+        _map_items(request.person, record_type, status)
+        if query
+        else (items, activities)
+    )
     located = [waypoint for waypoint in items if waypoint.latitude is not None]
     unlocated = [waypoint for waypoint in items if waypoint.latitude is None]
     located_activities = [item for item in activities if item.latitude is not None]
@@ -97,6 +107,9 @@ def map_page(request):
             "located_count": len(located) + len(located_activities),
             "unlocated_count": len(unlocated) + len(unlocated_activities),
             "total": len(items) + len(activities),
+            "search_total": len(all_items) + len(all_activities),
+            "query": query,
+            "clear_search_url": f"{reverse('map')}?{urlencode({'type': record_type, 'status': status, 'q': ''})}",
             "record_type": record_type,
             "status": status,
         },
@@ -106,9 +119,22 @@ def map_page(request):
 @require_person
 @require_http_methods(["GET"])
 def map_data(request):
-    record_type, status = _map_filters(request)
-    waypoints, activities = _map_items(request.person, record_type, status)
+    record_type, status, query = _map_filters(request)
+    waypoints, activities = _map_items(request.person, record_type, status, query)
     return JsonResponse(_map_data(waypoints, activities), safe=False)
+
+
+def _detail_back_url(request, fallback):
+    if request.GET.get("from") != "map":
+        return reverse(fallback)
+    target = request.GET.get("return", "")
+    try:
+        parts = urlsplit(target)
+    except ValueError:
+        return reverse("map")
+    if not parts.scheme and not parts.netloc and parts.path == reverse("map"):
+        return target
+    return reverse("map")
 
 
 @require_person
@@ -158,6 +184,7 @@ def waypoint_detail(request, waypoint_id):
         "yonder/waypoint_detail.html",
         {
             "waypoint": waypoint,
+            "back_url": _detail_back_url(request, "waypoints"),
             "has_location": waypoint.latitude is not None,
             "can_change": request.person.level == Person.Level.OWNER,
             "activities": sorted(
@@ -205,6 +232,7 @@ def activity_detail(request, activity_id):
         "yonder/activities/detail.html",
         {
             "activity": activity,
+            "back_url": _detail_back_url(request, "activities"),
             "can_change": request.person.level == Person.Level.OWNER,
         },
     )

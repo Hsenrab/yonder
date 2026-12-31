@@ -70,14 +70,16 @@ def test_reset_map_clears_filters_without_javascript(client):
 
 def test_map_remembers_filters_without_javascript(client):
     client.post("/dev/people/", {"email": "owner@example.invalid"})
-    remembered = f"{reverse('map')}?type=waypoint&status=to+do"
+    remembered = f"{reverse('map')}?type=waypoint&status=to+do&q="
 
     client.get(reverse("map"), {"type": "waypoint", "status": "to do"})
     assert client.get(reverse("map")).url == remembered
 
     response = client.get(reverse("map"), {"type": "activity"})
     assert response.context["record_type"] == "activity"
-    assert client.get(reverse("map")).url == f"{reverse('map')}?type=activity&status="
+    assert (
+        client.get(reverse("map")).url == f"{reverse('map')}?type=activity&status=&q="
+    )
 
     for clear in ({"type": "", "status": ""}, {"reset": "1"}):
         client.get(reverse("map"), {"status": "done"})
@@ -245,3 +247,79 @@ def test_map_activity_sections_fold_after_ten(client, count):
         client.get(reverse("map_data"), {"type": "activity"}).json()
         == response.context["waypoints"]
     )
+
+
+def test_map_search_matches_both_types_and_locations_with_filters(client):
+    owner = Person.objects.get(email="owner@example.invalid")
+    create_waypoint(owner, title="Castle", latitude=51, longitude=-1)
+    create_waypoint(owner, title="Walk", description="A CASTLE nearby")
+    create_waypoint(owner, title="Other")
+    create_activity(
+        owner,
+        title="Castle visit",
+        start_date="2026-01-01",
+        latitude=52,
+        longitude=-2,
+    )
+    create_activity(owner, title="Tour", notes="castle", start_date="2026-01-01")
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+
+    response = client.get(reverse("map"), {"q": "castle"})
+    assert response.context["total"] == 4
+    assert response.context["search_total"] == 5
+    assert {item["title"] for item in response.context["waypoints"]} == {
+        "Castle",
+        "Castle visit",
+    }
+    assert [item.title for item in response.context["unlocated"]] == ["Walk"]
+    assert [item.title for item in response.context["unlocated_activities"]] == ["Tour"]
+    assert (
+        client.get(reverse("map_data"), {"q": "castle"}).json()
+        == response.context["waypoints"]
+    )
+    assert b"4 / 5 records" in response.content
+
+    response = client.get(
+        reverse("map"), {"q": "castle", "type": "waypoint", "status": "done"}
+    )
+    assert response.context["total"] == 0
+    assert b"No records match your search." in response.content
+    assert b"Clear search" in response.content
+    response = client.get(reverse("map"), {"q": "castle", "status": "done"})
+    assert response.context["total"] == 2
+
+
+def test_map_search_is_remembered_address_wins_and_reset_clears(client):
+    client.post("/dev/people/", {"email": "owner@example.invalid"})
+    client.get(reverse("map"), {"q": "castle", "type": "activity"})
+    assert client.get(reverse("map")).url == "/map/?type=activity&status=&q=castle"
+    assert client.get(reverse("map"), {"q": "other"}).context["query"] == "other"
+    client.get(reverse("map"), {"reset": "1", "q": "other"})
+    assert client.get(reverse("map")).context["query"] == ""
+
+
+@pytest.mark.parametrize(
+    ("name", "create", "fallback"),
+    [
+        ("waypoint_detail", "waypoint", "/waypoints/"),
+        ("activity_detail", "activity", "/activities/"),
+    ],
+)
+def test_detail_back_link_from_map_is_safe(client, name, create, fallback):
+    owner = Person.objects.get(email="owner@example.invalid")
+    if create == "waypoint":
+        record = create_waypoint(owner, title="Castle")
+    else:
+        record = create_activity(owner, title="Castle", start_date="2026-01-01")
+    client.post("/dev/people/", {"email": "viewer@example.invalid"})
+    url = reverse(name, args=[record.pk])
+    assert client.get(url).context["back_url"] == fallback
+    target = "/map/?q=castle&popup=example"
+    assert (
+        client.get(url, {"from": "map", "return": target}).context["back_url"] == target
+    )
+    for bad in ("//example.com/map/", "https://example.com/map/", "/waypoints/"):
+        assert (
+            client.get(url, {"from": "map", "return": bad}).context["back_url"]
+            == "/map/"
+        )

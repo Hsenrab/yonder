@@ -88,11 +88,11 @@ The Map page lists Waypoints and Activities below the map, including a counted â
 
 ### HOW-10 The map remembers where I was
 
-Position, zoom and filters are kept between visits on this device. Without JavaScript, filters are kept until the browser is closed. Filters in the address take precedence. **Reset map** clears the remembered view and filters and returns to the default view: it fits all my located records, or shows the UK when there are none (D-YON-005). Going back from a record with its popup open comes later.
+Position, zoom, filters and search are kept between visits on this device. Without JavaScript, filters and search are kept until the browser is closed. Filters and search in the address take precedence. **Reset map** clears the remembered view, filters and search and returns to the default view: it fits all my located records, or shows the UK when there are none (D-YON-005). Going back from a popup link returns to the map with that popup open.
 
 ### HOW-11 Search
 
-One search box finds my records by title and description, located or not, and shows the results on the map and in the list.
+One search box finds Waypoints by title or description and Activities by title or notes, located or not, and shows the results on the map and in the list. Search works with the filters and without the map.
 
 ### HOW-12 Nearby *(next)*
 
